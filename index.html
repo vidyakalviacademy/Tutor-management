@@ -1,0 +1,2870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#7A1F4D" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Tutor Hub" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Tutor & Lead Hub — VidyaKalvi Codes & Class Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #FDF7F8;
+      color: #2E0D22;
+    }
+    .plum-bg { background-color: #7A1F4D; }
+    .plum-bg-hover:hover { background-color: #5B1438; }
+    .plum-dark { background-color: #2E0D22; }
+    .card-surface {
+      background-color: #FFFFFF;
+      border: 1px solid #EEDCE4;
+      box-shadow: 0 1px 3px rgba(46, 13, 34, 0.04);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Optional PIN Lock Overlay -->
+  <div id="pinOverlay" class="hidden fixed inset-0 z-50 bg-[#2E0D22] text-white flex items-center justify-center p-4">
+    <div class="bg-white text-[#2E0D22] rounded-2xl p-6 w-full max-w-xs text-center space-y-4 shadow-2xl">
+      <div class="w-12 h-12 rounded-full plum-bg text-white flex items-center justify-center mx-auto font-bold">TH</div>
+      <div>
+        <h2 class="text-base font-bold">Tutor &amp; Lead Hub Locked</h2>
+        <p class="text-xs text-[#6B4A5E] mt-0.5">Enter your 4-digit PIN to unlock</p>
+      </div>
+      <input id="pinUnlockInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full text-center tracking-[0.5em] text-lg font-bold py-2.5 rounded-xl border border-[#E5CCD8] focus:outline-none focus:border-[#7A1F4D]" />
+      <p id="pinErrorMsg" class="hidden text-xs text-rose-600 font-medium">Incorrect PIN. Try again.</p>
+      <button id="btnUnlockApp" type="button" class="w-full py-2.5 rounded-full plum-bg plum-bg-hover text-white text-sm font-semibold cursor-pointer">
+        Unlock
+      </button>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#EEDCE4]">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-full plum-bg text-white flex items-center justify-center shrink-0 font-bold text-sm">
+          TH
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-[#2E0D22] truncate">Tutor &amp; Lead Hub</h1>
+          <p class="text-xs text-[#6B4A5E] truncate">VidyaKalvi #Codes · Assigned Classes · Mail · Indeed · JD</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btnCloudSyncOpen" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-[#E5CCD8] bg-[#FDF7F8] hover:bg-[#F6E9EF] text-[#2E0D22] text-xs font-semibold cursor-pointer" title="Multi-device Supabase Cloud Sync">
+          <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="cloudStatusText">Cloud Sync</span>
+        </button>
+        <button id="btnInstallPwa" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full plum-bg plum-bg-hover text-white text-xs font-semibold cursor-pointer shadow-sm">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Install App</span>
+        </button>
+        <button id="btnLockNow" type="button" class="hidden p-2 rounded-full bg-[#F7EBF0] hover:bg-[#EEDCE4] text-[#5B1438] cursor-pointer" title="Lock app">
+          <i data-lucide="lock" class="w-4 h-4"></i>
+        </button>
+        <button id="btnOpenImport" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full plum-bg plum-bg-hover text-white text-xs sm:text-sm font-medium transition cursor-pointer">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Import / Add</span>
+        </button>
+        <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#F7EBF0] hover:bg-[#EEDCE4] text-[#5B1438] text-xs sm:text-sm font-medium transition cursor-pointer" title="Export current view to CSV">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Export CSV</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Primary Navigation Tabs -->
+    <div class="max-w-6xl mx-auto px-4 pb-2.5 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+      <nav class="flex items-center gap-1.5" aria-label="Main views">
+        <button data-tab="tutors" type="button" class="nav-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition cursor-pointer">
+          Tutors <span id="badgeTutors" class="ml-1 px-1.5 py-0.5 rounded-full text-[11px] bg-white/20">0</span>
+        </button>
+        <button data-tab="classes" type="button" class="nav-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition cursor-pointer">
+          All Classes <span id="badgeClasses" class="ml-1 px-1.5 py-0.5 rounded-full text-[11px] bg-white/20">0</span>
+        </button>
+        <button data-tab="leads" type="button" class="nav-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition cursor-pointer">
+          JD &amp; Parent Leads <span id="badgeLeads" class="ml-1 px-1.5 py-0.5 rounded-full text-[11px] bg-white/20">0</span>
+        </button>
+        <button data-tab="automate" type="button" class="nav-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition cursor-pointer">
+          Auto-Sync &amp; Security
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnClearSamples" type="button" class="text-xs text-[#7A1F4D] hover:underline font-medium cursor-pointer hidden">
+          Clear Sample Data
+        </button>
+        <button id="btnLoadSamples" type="button" class="text-xs text-[#6B4A5E] hover:text-[#7A1F4D] font-medium cursor-pointer hidden">
+          Load Sample Data
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-4">
+
+    <!-- VIEW 1: TUTORS FINDER -->
+    <section id="view-tutors" class="space-y-4">
+
+      <!-- Active Lead Matching Banner -->
+      <div id="activeLeadBanner" class="hidden rounded-2xl bg-[#2E0D22] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs sm:text-sm">
+          <i data-lucide="user-check" class="w-4 h-4 text-rose-200 shrink-0"></i>
+          <span id="activeLeadBannerText">Matching tutors for parent lead</span>
+        </div>
+        <button id="btnClearActiveLead" type="button" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-xs font-medium cursor-pointer">
+          Exit Lead Match
+        </button>
+      </div>
+
+      <!-- Smart Search & Filters Card -->
+      <div class="card-surface rounded-2xl p-4 space-y-3">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-[#8C667D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input
+            id="tutorSearchInput"
+            type="text"
+            placeholder="Try: maths koyembed home, #48210, female physics anna nagar, student name..."
+            class="w-full pl-10 pr-24 py-2.5 rounded-full border border-[#E5CCD8] bg-[#FDF9FA] text-sm text-[#2E0D22] placeholder-[#9B7A8E] focus:outline-none focus:ring-2 focus:ring-[#7A1F4D]/30 focus:border-[#7A1F4D]"
+          />
+          <button id="btnClearSearch" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[#7A1F4D] hover:underline px-2 py-1 cursor-pointer">
+            Clear
+          </button>
+        </div>
+
+        <!-- Quick Try Chips -->
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-[#7A596D] font-medium mr-1">Quick try:</span>
+          <button type="button" data-quick-search="maths koyembed home" class="quick-search-btn px-2.5 py-1 rounded-full bg-[#F7EBF0] hover:bg-[#EEDCE4] text-[#5B1438] transition cursor-pointer">maths koyembed home</button>
+          <button type="button" data-quick-search="physics anna nagar home" class="quick-search-btn px-2.5 py-1 rounded-full bg-[#F7EBF0] hover:bg-[#EEDCE4] text-[#5B1438] transition cursor-pointer">physics anna nagar home</button>
+          <button type="button" data-quick-search="hindi online" class="quick-search-btn px-2.5 py-1 rounded-full bg-[#F7EBF0] hover:bg-[#EEDCE4] text-[#5B1438] transition cursor-pointer">hindi online</button>
+          <button type="button" data-quick-search="accountancy nanganallur" class="quick-search-btn px-2.5 py-1 rounded-full bg-[#F7EBF0] hover:bg-[#EEDCE4] text-[#5B1438] transition cursor-pointer">accountancy nanganallur</button>
+        </div>
+
+        <div id="fuzzyHint" class="hidden text-xs bg-[#FDF2F6] border border-[#E8D2DC] text-[#5B1438] px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i>
+          <span id="fuzzyHintText"></span>
+        </div>
+
+        <!-- Structured Filters -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-1">
+          <select id="filterMode" class="px-3 py-2 rounded-xl border border-[#E5CCD8] bg-white text-xs text-[#2E0D22] focus:outline-none focus:border-[#7A1F4D]">
+            <option value="all">All Modes</option>
+            <option value="Home">Home Tuition</option>
+            <option value="Online">Online</option>
+            <option value="Both">Home &amp; Online</option>
+          </select>
+
+          <select id="filterBoard" class="px-3 py-2 rounded-xl border border-[#E5CCD8] bg-white text-xs text-[#2E0D22] focus:outline-none focus:border-[#7A1F4D]">
+            <option value="all">All Boards</option>
+            <option value="CBSE">CBSE</option>
+            <option value="ICSE">ICSE</option>
+            <option value="State">State Board</option>
+            <option value="NEET">NEET</option>
+            <option value="JEE">JEE</option>
+            <option value="Hindi Sabha">Hindi Sabha</option>
+          </select>
+
+          <select id="filterGender" class="px-3 py-2 rounded-xl border border-[#E5CCD8] bg-white text-xs text-[#2E0D22] focus:outline-none focus:border-[#7A1F4D]">
+            <option value="all">Any Gender</option>
+            <option value="Female">Female Only</option>
+            <option value="Male">Male Only</option>
+          </select>
+
+          <select id="filterArea" class="px-3 py-2 rounded-xl border border-[#E5CCD8] bg-white text-xs text-[#2E0D22] focus:outline-none focus:border-[#7A1F4D]">
+            <option value="all">All Chennai Areas</option>
+          </select>
+
+          <select id="filterSource" class="px-3 py-2 rounded-xl border border-[#E5CCD8] bg-white text-xs text-[#2E0D22] focus:outline-none focus:border-[#7A1F4D]">
+            <option value="all">All Sources</option>
+            <option value="Mail Form">Mail Forms</option>
+            <option value="Indeed">Indeed</option>
+            <option value="Justdial">Justdial</option>
+            <option value="Manual">Manual</option>
+          </select>
+
+          <select id="filterStatus" class="px-3 py-2 rounded-xl border border-[#E5CCD8] bg-white text-xs text-[#2E0D22] focus:outline-none focus:border-[#7A1F4D]">
+            <option value="all">All Statuses</option>
+            <option value="Available">Available</option>
+            <option value="Contacted">Contacted</option>
+            <option value="Shortlisted">Shortlisted</option>
+            <option value="Placed">Placed</option>
+          </select>
+        </div>
+
+        <!-- Quick Checkboxes -->
+        <div class="flex flex-wrap items-center gap-4 pt-1 text-xs text-[#5B3D4E]">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input id="filterVerifiedOnly" type="checkbox" class="accent-[#7A1F4D] rounded" />
+            <span>ID / Degree Verified Only</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input id="filterHasClassesOnly" type="checkbox" class="accent-[#7A1F4D] rounded" />
+            <span>Has Active Classes Only</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input id="filterHideFlagged" type="checkbox" checked class="accent-[#7A1F4D] rounded" />
+            <span>Hide Do-Not-Assign</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Results & Shortlist Action Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <p id="tutorResultCount" class="text-xs sm:text-sm font-medium text-[#5B1438]">Showing 0 tutors</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnCopyShortlist" type="button" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full plum-bg plum-bg-hover text-white text-xs font-semibold transition cursor-pointer">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+            <span id="shortlistBtnLabel">Copy Shortlist for Parent (0)</span>
+          </button>
+          <button id="btnSendShortlistToLead" type="button" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            <span>WhatsApp Shortlist to Parent</span>
+          </button>
+          <button id="btnOpenTutorQueue" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F7EBF0] hover:bg-[#EEDCE4] text-xs font-semibold text-[#5B1438] transition cursor-pointer">
+            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+            <span>Rapid WhatsApp Queue</span>
+          </button>
+          <button id="btnCopyWaList" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#E5CCD8] hover:bg-[#F7EBF0] text-xs font-medium text-[#5B1438] transition cursor-pointer">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Copy Filtered List</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tutors Grid -->
+      <div id="tutorsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- VIEW 2: ALL ASSIGNED CLASSES (BY CODE & TUTOR) -->
+    <section id="view-classes" class="hidden space-y-4">
+      <div class="card-surface rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-[#2E0D22]">Assigned Classes Directory</h2>
+          <p class="text-xs text-[#6B4A5E] mt-0.5">Every class linked to its VidyaKalvi 5-digit Tutor Code &amp; Class Code (#10000–#99999).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <input
+            id="classSearchInput"
+            type="text"
+            placeholder="Search by #code, student, tutor, subject..."
+            class="w-full sm:w-64 px-3.5 py-2 rounded-full border border-[#E5CCD8] bg-[#FDF9FA] text-xs sm:text-sm focus:outline-none focus:border-[#7A1F4D]"
+          />
+        </div>
+      </div>
+
+      <div id="allClassesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- VIEW 3: JUSTDIAL & PARENT LEADS -->
+    <section id="view-leads" class="hidden space-y-4">
+      <div class="card-surface rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-[#2E0D22]">Justdial &amp; Parent Leads</h2>
+          <p class="text-xs text-[#6B4A5E] mt-0.5">Track demos, follow-up dates, and match verified tutors to parents in 1 click.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <input
+            id="leadSearchInput"
+            type="text"
+            placeholder="Search leads by area, subject, phone..."
+            class="w-full sm:w-56 px-3.5 py-2 rounded-full border border-[#E5CCD8] bg-[#FDF9FA] text-xs sm:text-sm focus:outline-none focus:border-[#7A1F4D]"
+          />
+          <button id="btnOpenLeadQueue" type="button" class="px-3 py-2 rounded-full bg-[#F7EBF0] hover:bg-[#EEDCE4] text-[#5B1438] text-xs font-semibold shrink-0 cursor-pointer">
+            Rapid WA Queue
+          </button>
+          <button id="btnOpenJdImport" type="button" class="px-3.5 py-2 rounded-full plum-bg plum-bg-hover text-white text-xs font-medium shrink-0 cursor-pointer">
+            + Paste JD Leads
+          </button>
+        </div>
+      </div>
+
+      <div id="leadsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- VIEW 4: AUTO-SYNC & SECURITY -->
+    <section id="view-automate" class="hidden space-y-4">
+      <div class="card-surface rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-[#2E0D22]">Auto-Sync Bridges &amp; Privacy Lock</h2>
+          <p class="text-xs sm:text-sm text-[#6B4A5E] mt-1">Feed Gmail Forms, Indeed, and Justdial alerts into one database, and match VidyaKalvi 5-digit codes (`#10000`–`#99999`).</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="rounded-xl border border-[#EEDCE4] bg-[#FDF9FA] p-4 space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-full bg-[#F7EBF0] text-[#7A1F4D] flex items-center justify-center"><i data-lucide="mail" class="w-4 h-4"></i></span>
+              <h3 class="text-sm font-bold text-[#2E0D22]">1. Gmail Forms (Auto)</h3>
+            </div>
+            <p class="text-xs text-[#5B3D4E] leading-relaxed">
+              Run this free Google Apps Script once in Google Sheets or script.google.com to scan 100s of Mail Forms, Indeed, and JD alert emails automatically.
+            </p>
+            <button id="btnCopyAppsScript" type="button" class="w-full py-2 rounded-full bg-white border border-[#D9B8C7] hover:bg-[#F7EBF0] text-xs font-semibold text-[#5B1438] transition cursor-pointer">
+              Copy Gmail → Sheet Script
+            </button>
+          </div>
+
+          <div class="rounded-xl border border-[#EEDCE4] bg-[#FDF9FA] p-4 space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-full bg-[#F7EBF0] text-[#7A1F4D] flex items-center justify-center"><i data-lucide="briefcase" class="w-4 h-4"></i></span>
+              <h3 class="text-sm font-bold text-[#2E0D22]">2. Indeed Candidates</h3>
+            </div>
+            <p class="text-xs text-[#5B3D4E] leading-relaxed">
+              Upload your Indeed Candidates CSV export or paste applicant blocks into the Indeed importer. New applicants arrive via Gmail alerts.
+            </p>
+            <button id="btnOpenIndeedTab" type="button" class="w-full py-2 rounded-full bg-white border border-[#D9B8C7] hover:bg-[#F7EBF0] text-xs font-semibold text-[#5B1438] transition cursor-pointer">
+              Open Indeed Importer
+            </button>
+          </div>
+
+          <div class="rounded-xl border border-[#EEDCE4] bg-[#FDF9FA] p-4 space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-full bg-[#F7EBF0] text-[#7A1F4D] flex items-center justify-center"><i data-lucide="phone-incoming" class="w-4 h-4"></i></span>
+              <h3 class="text-sm font-bold text-[#2E0D22]">3. Justdial (JD) Export</h3>
+            </div>
+            <p class="text-xs text-[#5B3D4E] leading-relaxed">
+              Paste JD lead notifications from the JD app, SMS, or WhatsApp into the JD Parser—then click <strong>Export CSV</strong> anytime.
+            </p>
+            <button id="btnOpenJdFromGuide" type="button" class="w-full py-2 rounded-full bg-white border border-[#D9B8C7] hover:bg-[#F7EBF0] text-xs font-semibold text-[#5B1438] transition cursor-pointer">
+              Open JD Lead Parser
+            </button>
+          </div>
+        </div>
+
+        <!-- 4-Digit PIN Lock Settings -->
+        <div class="pt-3 border-t border-[#EEDCE4] flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-semibold text-[#2E0D22]">4-Digit App PIN Lock</h3>
+            <p id="pinStatusText" class="text-xs text-[#6B4A5E]">PIN lock is currently OFF.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="inputNewPin" type="password" inputmode="numeric" maxlength="4" placeholder="Set 4-digit PIN" class="w-36 px-3 py-1.5 rounded-full border border-[#E5CCD8] text-xs text-center focus:outline-none focus:border-[#7A1F4D]" />
+            <button id="btnSavePin" type="button" class="px-3.5 py-1.5 rounded-full plum-bg plum-bg-hover text-white text-xs font-semibold cursor-pointer">
+              Enable PIN
+            </button>
+            <button id="btnDisablePin" type="button" class="hidden px-3.5 py-1.5 rounded-full bg-[#F7EBF0] hover:bg-[#EEDCE4] text-[#5B1438] text-xs font-semibold cursor-pointer">
+              Remove PIN
+            </button>
+          </div>
+        </div>
+
+        <!-- Backup & Restore -->
+        <div class="pt-3 border-t border-[#EEDCE4] flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-semibold text-[#2E0D22]">Backup &amp; Restore Database</h3>
+            <p class="text-xs text-[#6B4A5E]">Saved locally in this browser. Download a JSON backup anytime to move between devices.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnExportJson" type="button" class="px-3.5 py-2 rounded-full bg-[#F7EBF0] hover:bg-[#EEDCE4] text-[#5B1438] text-xs font-semibold cursor-pointer">
+              Download JSON Backup
+            </button>
+            <label class="px-3.5 py-2 rounded-full plum-bg plum-bg-hover text-white text-xs font-semibold cursor-pointer" title="Import vidyakalvi_backup.json from Class Tracker to auto-sync exact #codes & assigned classes">
+              Import VidyaKalvi Backup JSON
+              <input id="inputVkBackupJson" type="file" accept=".json" class="hidden" />
+            </label>
+            <label class="px-3.5 py-2 rounded-full border border-[#D9B8C7] hover:bg-[#F7EBF0] text-[#5B1438] text-xs font-semibold cursor-pointer">
+              Restore JSON
+              <input id="inputRestoreJson" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ASSIGN CLASS MODAL -->
+  <div id="assignClassModal" class="hidden fixed inset-0 z-50 bg-[#2E0D22]/50 flex items-center justify-center p-3 sm:p-4">
+    <form id="assignClassForm" class="bg-white rounded-2xl border border-[#EEDCE4] w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-5 py-3.5 border-b border-[#EEDCE4] flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-[#2E0D22]">Assign Class to Tutor</h2>
+          <p id="acTutorSubtitle" class="text-xs text-[#6B4A5E]"></p>
+        </div>
+        <button id="btnCloseAssignClass" type="button" class="p-1.5 rounded-full hover:bg-[#F7EBF0] text-[#5B1438] cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3 flex-1">
+        <input id="acTutorId" type="hidden" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-[#5B1438] mb-1">VidyaKalvi Class Code (#10000–#99999)</label>
+            <input id="acClassCode" type="text" placeholder="Auto or enter e.g. #48219" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5B1438] mb-1">Student / Batch Name *</label>
+            <input id="acStudent" type="text" required placeholder="e.g. Aarav (Class 10)" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5B1438] mb-1">Subject *</label>
+            <input id="acSubject" type="text" required placeholder="e.g. Maths" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5B1438] mb-1">Grade &amp; Board</label>
+            <input id="acBoard" type="text" placeholder="e.g. Class 10 CBSE" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5B1438] mb-1">Mode</label>
+            <select id="acMode" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] bg-white text-xs">
+              <option value="Home">Home Tuition</option>
+              <option value="Online">Online</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5B1438] mb-1">Area / Schedule</label>
+            <input id="acSchedule" type="text" placeholder="e.g. Koyambedu · Mon/Wed/Fri 6 PM" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5B1438] mb-1">Class Status</label>
+            <select id="acStatus" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] bg-white text-xs">
+              <option value="Active">Active</option>
+              <option value="Demo">Demo</option>
+              <option value="Paused">Paused</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5B1438] mb-1">Parent Phone (optional)</label>
+            <input id="acParentPhone" type="tel" placeholder="10-digit mobile" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" />
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-[#EEDCE4] flex justify-end gap-2">
+        <button id="btnCancelAssignClass" type="button" class="px-4 py-2 rounded-full bg-[#F7EBF0] text-[#5B1438] text-xs font-semibold cursor-pointer">Cancel</button>
+        <button type="submit" class="px-5 py-2 rounded-full plum-bg plum-bg-hover text-white text-xs font-semibold cursor-pointer">Assign Class</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- IMPORT / ADD MODAL -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 bg-[#2E0D22]/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border border-[#EEDCE4] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-5 py-3.5 border-b border-[#EEDCE4] flex items-center justify-between">
+        <h2 class="text-base font-bold text-[#2E0D22]">Import Tutors or Leads</h2>
+        <button id="btnCloseModal" type="button" class="p-1.5 rounded-full hover:bg-[#F7EBF0] text-[#5B1438] cursor-pointer" aria-label="Close modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="px-5 pt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-[#F2E4EB] pb-2.5">
+        <button data-import-tab="bulk" type="button" class="import-tab px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer">Mail Forms / Bulk Paste</button>
+        <button data-import-tab="indeed" type="button" class="import-tab px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer">Indeed CSV / Paste</button>
+        <button data-import-tab="jd" type="button" class="import-tab px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer">Justdial (JD) Leads</button>
+        <button data-import-tab="manual" type="button" class="import-tab px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer">Add Single Tutor</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- BULK / MAIL FORMS -->
+        <div id="import-pane-bulk" class="space-y-3">
+          <p class="text-xs text-[#6B4A5E]">
+            Paste 1 or multiple raw form emails (separated by a blank line or <code class="bg-[#F7EBF0] px-1 rounded">---</code>). Auto-extracts Name, Phone, Subjects, Area, Mode, Boards, and generates a VidyaKalvi #Code.
+          </p>
+          <textarea id="bulkMailInput" rows="7" placeholder="Example:&#10;Name: Karthik Subramanian&#10;Phone: 9840123456&#10;Qualification: M.Sc Maths, B.Ed | 5 yrs exp&#10;Subjects: Maths, Physics (Class 9-12 CBSE)&#10;Location: Koyambedu, Chennai&#10;Mode: Home Tuition" class="w-full p-3 rounded-xl border border-[#E5CCD8] bg-[#FDF9FA] text-xs font-mono focus:outline-none focus:border-[#7A1F4D]"></textarea>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F7EBF0] hover:bg-[#EEDCE4] text-[#5B1438] text-xs font-medium cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>Or Upload CSV</span>
+              <input id="inputMailCsv" type="file" accept=".csv,.txt" class="hidden" />
+            </label>
+            <button id="btnParseMail" type="button" class="px-5 py-2 rounded-full plum-bg plum-bg-hover text-white text-xs font-semibold cursor-pointer">
+              Parse &amp; Save Tutors
+            </button>
+          </div>
+        </div>
+
+        <!-- INDEED -->
+        <div id="import-pane-indeed" class="hidden space-y-3">
+          <p class="text-xs text-[#6B4A5E]">
+            Upload an <strong>Indeed Candidates CSV</strong> export OR copy-paste applicant blocks / Indeed email notifications below.
+          </p>
+          <label class="flex flex-col items-center justify-center border-2 border-dashed border-[#DFC0CE] rounded-xl p-4 bg-[#FDF9FA] hover:bg-[#F7EBF0]/60 cursor-pointer transition">
+            <i data-lucide="file-spreadsheet" class="w-6 h-6 text-[#7A1F4D] mb-1"></i>
+            <span class="text-xs font-semibold text-[#5B1438]">Click to Upload Indeed CSV File</span>
+            <span class="text-[11px] text-[#7A596D]">Auto-maps Name, Phone, Email, City/Location &amp; Job/Skills</span>
+            <input id="inputIndeedCsv" type="file" accept=".csv" class="hidden" />
+          </label>
+          <textarea id="bulkIndeedInput" rows="5" placeholder="Or paste Indeed candidate details here (separate multiple candidates with --- or blank lines)..." class="w-full p-3 rounded-xl border border-[#E5CCD8] bg-[#FDF9FA] text-xs font-mono focus:outline-none focus:border-[#7A1F4D]"></textarea>
+          <div class="flex justify-end">
+            <button id="btnParseIndeed" type="button" class="px-5 py-2 rounded-full plum-bg plum-bg-hover text-white text-xs font-semibold cursor-pointer">
+              Parse &amp; Save Indeed Tutors
+            </button>
+          </div>
+        </div>
+
+        <!-- JUSTDIAL -->
+        <div id="import-pane-jd" class="hidden space-y-3">
+          <p class="text-xs text-[#6B4A5E]">
+            Copy your JD leads from the JD app, email alerts, or WhatsApp and paste them below to extract Name, Phone, Subject, Area, and Mode for CSV export.
+          </p>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="font-semibold text-[#2E0D22]">Save as:</span>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="jdRecordType" value="lead" checked class="accent-[#7A1F4D]" />
+              <span>Parent / Student Lead</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input type="radio" name="jdRecordType" value="tutor" class="accent-[#7A1F4D]" />
+              <span>Tutor Profile</span>
+            </label>
+          </div>
+          <textarea id="bulkJdInput" rows="6" placeholder="Example JD alert paste:&#10;New Lead from Justdial&#10;Caller: Rajeshwari M&#10;Mobile: 9840998877&#10;Requirement: Home Tutor for Class 10 CBSE Maths&#10;Area: Koyambedu, Chennai" class="w-full p-3 rounded-xl border border-[#E5CCD8] bg-[#FDF9FA] text-xs font-mono focus:outline-none focus:border-[#7A1F4D]"></textarea>
+          <div class="flex justify-end">
+            <button id="btnParseJd" type="button" class="px-5 py-2 rounded-full plum-bg plum-bg-hover text-white text-xs font-semibold cursor-pointer">
+              Extract &amp; Save JD Leads
+            </button>
+          </div>
+        </div>
+
+        <!-- MANUAL ADD SINGLE TUTOR -->
+        <form id="import-pane-manual" class="hidden space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-[#5B1438] mb-1">Full Name *</label>
+              <input id="mName" type="text" required placeholder="e.g. Meenakshi S" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs focus:outline-none focus:border-[#7A1F4D]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#5B1438] mb-1">Phone / WhatsApp *</label>
+              <input id="mPhone" type="tel" required placeholder="10-digit mobile number" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs focus:outline-none focus:border-[#7A1F4D]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#5B1438] mb-1">VidyaKalvi Tutor Code (optional)</label>
+              <input id="mCode" type="text" placeholder="e.g. #48210 (auto if blank)" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs font-mono focus:outline-none focus:border-[#7A1F4D]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#5B1438] mb-1">Qualification</label>
+              <input id="mQual" type="text" placeholder="e.g. M.Sc Maths, B.Ed" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs focus:outline-none focus:border-[#7A1F4D]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#5B1438] mb-1">Experience</label>
+              <input id="mExp" type="text" placeholder="e.g. 5 Years" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs focus:outline-none focus:border-[#7A1F4D]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#5B1438] mb-1">Subjects *</label>
+              <input id="mSubjects" type="text" required placeholder="e.g. Maths, Physics" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs focus:outline-none focus:border-[#7A1F4D]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#5B1438] mb-1">Classes &amp; Boards</label>
+              <input id="mClasses" type="text" placeholder="e.g. Class 8-12 (CBSE, State)" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs focus:outline-none focus:border-[#7A1F4D]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#5B1438] mb-1">Primary Area *</label>
+              <input id="mArea" type="text" required placeholder="e.g. Koyambedu" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs focus:outline-none focus:border-[#7A1F4D]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#5B1438] mb-1">Nearby Covered Areas</label>
+              <input id="mNearby" type="text" placeholder="e.g. Vadapalani, Anna Nagar" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs focus:outline-none focus:border-[#7A1F4D]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#5B1438] mb-1">Gender</label>
+              <select id="mGender" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] bg-white text-xs focus:outline-none focus:border-[#7A1F4D]">
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#5B1438] mb-1">Teaching Mode</label>
+              <select id="mMode" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] bg-white text-xs focus:outline-none focus:border-[#7A1F4D]">
+                <option value="Home">Home Tuition</option>
+                <option value="Online">Online</option>
+                <option value="Both">Home &amp; Online</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#5B1438] mb-1">Private Expected Fee</label>
+              <input id="mFee" type="text" placeholder="e.g. ₹400/hr (hidden from parents)" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs focus:outline-none focus:border-[#7A1F4D]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#5B1438] mb-1">Timing &amp; Languages</label>
+              <input id="mTiming" type="text" placeholder="e.g. Eve 5-8 PM · Tamil, English" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs focus:outline-none focus:border-[#7A1F4D]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#5B1438] mb-1">Source</label>
+              <select id="mSource" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] bg-white text-xs focus:outline-none focus:border-[#7A1F4D]">
+                <option value="Mail Form">Mail Form</option>
+                <option value="Indeed">Indeed</option>
+                <option value="Justdial">Justdial</option>
+                <option value="Manual">Manual</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5B1438] mb-1">Internal Notes</label>
+            <input id="mNotes" type="text" placeholder="Private notes" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs focus:outline-none focus:border-[#7A1F4D]" />
+          </div>
+          <div class="flex flex-wrap items-center gap-4 text-xs text-[#5B3D4E]">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="mVehicle" type="checkbox" class="accent-[#7A1F4D]" /> Own Two-Wheeler</label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="mVerified" type="checkbox" class="accent-[#7A1F4D]" /> ID / Degree Verified</label>
+          </div>
+          <div class="flex justify-end pt-1">
+            <button type="submit" class="px-5 py-2 rounded-full plum-bg plum-bg-hover text-white text-xs font-semibold cursor-pointer">
+              Save Tutor
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT TUTOR MODAL -->
+  <div id="editTutorModal" class="hidden fixed inset-0 z-50 bg-[#2E0D22]/50 flex items-center justify-center p-3 sm:p-4">
+    <form id="editTutorForm" class="bg-white rounded-2xl border border-[#EEDCE4] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-5 py-3.5 border-b border-[#EEDCE4] flex items-center justify-between">
+        <h2 class="text-base font-bold text-[#2E0D22]">Edit Tutor Profile &amp; VidyaKalvi Code</h2>
+        <button id="btnCloseEditTutor" type="button" class="p-1.5 rounded-full hover:bg-[#F7EBF0] text-[#5B1438] cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3 flex-1">
+        <input id="etId" type="hidden" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">Full Name</label><input id="etName" type="text" required class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" /></div>
+          <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">Phone</label><input id="etPhone" type="tel" required class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" /></div>
+          <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">VidyaKalvi Tutor Code (#10000–#99999) or Profile UUID</label><input id="etCode" type="text" placeholder="#48210 or paste Supabase profile UUID" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs font-mono" /></div>
+          <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">Qualification</label><input id="etQual" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" /></div>
+          <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">Experience</label><input id="etExp" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" /></div>
+          <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">Subjects (comma separated)</label><input id="etSubjects" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" /></div>
+          <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">Classes &amp; Boards</label><input id="etClasses" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" /></div>
+          <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">Primary Area</label><input id="etArea" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" /></div>
+          <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">Nearby Covered Areas</label><input id="etNearby" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" /></div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5B1438] mb-1">Gender</label>
+            <select id="etGender" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] bg-white text-xs">
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5B1438] mb-1">Mode</label>
+            <select id="etMode" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] bg-white text-xs">
+              <option value="Home">Home Tuition</option>
+              <option value="Online">Online</option>
+              <option value="Both">Home &amp; Online</option>
+            </select>
+          </div>
+          <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">Private Fee (never shared)</label><input id="etFee" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" /></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">Timing &amp; Languages</label><input id="etTiming" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" /></div>
+          <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">Internal Notes</label><input id="etNotes" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" /></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 text-xs text-[#5B3D4E] pt-1">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="etVehicle" type="checkbox" class="accent-[#7A1F4D]" /> Own Two-Wheeler</label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="etVerified" type="checkbox" class="accent-[#7A1F4D]" /> ID / Degree Verified</label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-rose-700 font-medium"><input id="etFlagged" type="checkbox" class="accent-rose-600" /> Do-Not-Assign Flag</label>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-[#EEDCE4] flex justify-end gap-2">
+        <button id="btnCancelEditTutor" type="button" class="px-4 py-2 rounded-full bg-[#F7EBF0] text-[#5B1438] text-xs font-semibold cursor-pointer">Cancel</button>
+        <button type="submit" class="px-5 py-2 rounded-full plum-bg plum-bg-hover text-white text-xs font-semibold cursor-pointer">Save Changes</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- EDIT LEAD MODAL -->
+  <div id="editLeadModal" class="hidden fixed inset-0 z-50 bg-[#2E0D22]/50 flex items-center justify-center p-3 sm:p-4">
+    <form id="editLeadForm" class="bg-white rounded-2xl border border-[#EEDCE4] w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-5 py-3.5 border-b border-[#EEDCE4] flex items-center justify-between">
+        <h2 class="text-base font-bold text-[#2E0D22]">Edit Parent / JD Lead</h2>
+        <button id="btnCloseEditLead" type="button" class="p-1.5 rounded-full hover:bg-[#F7EBF0] text-[#5B1438] cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3 flex-1">
+        <input id="elId" type="hidden" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">Parent / Caller Name</label><input id="elName" type="text" required class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" /></div>
+          <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">Phone</label><input id="elPhone" type="tel" required class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" /></div>
+          <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">Subject</label><input id="elSubject" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" /></div>
+          <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">Area</label><input id="elArea" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" /></div>
+          <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">Classes &amp; Board</label><input id="elClasses" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" /></div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5B1438] mb-1">Mode</label>
+            <select id="elMode" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] bg-white text-xs">
+              <option value="Home">Home</option>
+              <option value="Online">Online</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5B1438] mb-1">Follow-up / Demo Date</label>
+            <input id="elFollowUp" type="date" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#5B1438] mb-1">Status</label>
+            <select id="elStatus" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] bg-white text-xs">
+              <option value="New">New</option>
+              <option value="Follow-up">Follow-up</option>
+              <option value="Demo Scheduled">Demo Scheduled</option>
+              <option value="Converted">Converted</option>
+              <option value="Lost">Lost</option>
+            </select>
+          </div>
+        </div>
+        <div><label class="block text-xs font-semibold text-[#5B1438] mb-1">Notes</label><input id="elNotes" type="text" class="w-full px-3 py-2 rounded-xl border border-[#E5CCD8] text-xs" /></div>
+      </div>
+      <div class="px-5 py-3 border-t border-[#EEDCE4] flex justify-end gap-2">
+        <button id="btnCancelEditLead" type="button" class="px-4 py-2 rounded-full bg-[#F7EBF0] text-[#5B1438] text-xs font-semibold cursor-pointer">Cancel</button>
+        <button type="submit" class="px-5 py-2 rounded-full plum-bg plum-bg-hover text-white text-xs font-semibold cursor-pointer">Save Changes</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- RAPID WHATSAPP QUEUE MODAL -->
+  <div id="queueModal" class="hidden fixed inset-0 z-50 bg-[#2E0D22]/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border border-[#EEDCE4] w-full max-w-lg overflow-hidden shadow-xl">
+      <div class="px-5 py-3.5 border-b border-[#EEDCE4] flex items-center justify-between">
+        <div>
+          <h2 id="queueTitle" class="text-base font-bold text-[#2E0D22]">Rapid WhatsApp Queue</h2>
+          <p id="queueProgress" class="text-xs text-[#6B4A5E]">Contact 1 of 1</p>
+        </div>
+        <button id="btnCloseQueue" type="button" class="p-1.5 rounded-full hover:bg-[#F7EBF0] text-[#5B1438] cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="rounded-xl bg-[#FDF9FA] border border-[#EEDCE4] p-3">
+          <p id="queuePersonName" class="text-sm font-bold text-[#2E0D22]"></p>
+          <p id="queuePersonMeta" class="text-xs text-[#6B4A5E] mt-0.5"></p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#5B1438] mb-1">WhatsApp Message (editable)</label>
+          <textarea id="queueMessageInput" rows="4" class="w-full p-3 rounded-xl border border-[#E5CCD8] text-xs focus:outline-none focus:border-[#7A1F4D]"></textarea>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button id="btnQueueSkip" type="button" class="px-4 py-2 rounded-full bg-[#F7EBF0] hover:bg-[#EEDCE4] text-[#5B1438] text-xs font-semibold cursor-pointer">
+            Skip
+          </button>
+          <button id="btnQueueSendNext" type="button" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            <span>Open WhatsApp &amp; Next</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-4 py-2.5 rounded-full plum-dark text-white text-xs sm:text-sm font-medium shadow-lg"></div>
+
+
+  <!-- Supabase Multi-Device Cloud Sync Modal -->
+  <div id="cloudSyncModal" class="hidden fixed inset-0 z-50 bg-[#2E0D22]/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md border border-[#EEDCE4] shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#EEDCE4] flex items-center justify-between bg-[#FDF7F8]">
+        <div>
+          <h3 class="text-sm font-bold text-[#2E0D22]">VidyaKalvi Supabase Sync</h3>
+          <p class="text-xs text-[#6B4A5E]">Syncs tutor_hub_tutors &amp; tutor_hub_leads across mobiles</p>
+        </div>
+        <button id="btnCloseCloudModal" type="button" class="p-1.5 rounded-full hover:bg-[#F3E2EA] text-[#6B4A5E] cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <form id="cloudLoginForm" class="space-y-3">
+          <p class="text-xs text-[#5A3D4F]">Sign in with your <strong>VidyaKalvi admin</strong> email &amp; password. Every tutor and lead syncs live to your dedicated Supabase tables.</p>
+          <div>
+            <label class="block text-xs font-semibold text-[#4A253A] mb-1">Admin Email</label>
+            <input id="cloudEmail" type="email" required placeholder="admin@vidyakalvi.com" class="w-full px-3 py-2 text-sm rounded-xl border border-[#E5CCD8] focus:outline-none focus:border-[#7A1F4D]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#4A253A] mb-1">Password</label>
+            <input id="cloudPassword" type="password" required placeholder="••••••••" class="w-full px-3 py-2 text-sm rounded-xl border border-[#E5CCD8] focus:outline-none focus:border-[#7A1F4D]" />
+          </div>
+          <p id="cloudAuthError" class="hidden text-xs text-rose-600 font-medium"></p>
+          <button id="btnCloudLogin" type="submit" class="w-full py-2.5 rounded-full plum-bg plum-bg-hover text-white text-sm font-semibold cursor-pointer">
+            Sign In &amp; Sync
+          </button>
+        </form>
+
+        <div id="cloudSignedInBox" class="hidden space-y-3">
+          <div class="p-3 rounded-xl bg-[#FDF7F8] border border-[#EEDCE4] flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-[#2E0D22] truncate" id="cloudUserEmail">—</p>
+              <p class="text-[11px] text-[#6B4A5E]" id="cloudLastSynced">Connected to VidyaKalvi Supabase</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-semibold shrink-0">Live</span>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2">
+            <button id="btnCloudSyncNow" type="button" class="w-full py-2.5 px-4 rounded-full plum-bg plum-bg-hover text-white text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>Sync Now (Pull Latest from Supabase)</span>
+            </button>
+            <button id="btnCloudPushNow" type="button" class="w-full py-2 px-4 rounded-full border border-[#E5CCD8] bg-[#FDF7F8] hover:bg-[#F6E9EF] text-[#2E0D22] text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5">
+              <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
+              <span>Push This Device's Data to Supabase</span>
+            </button>
+            <button id="btnCloudPullVk" type="button" class="w-full py-2.5 px-4 rounded-full border border-[#7A1F4D] text-[#7A1F4D] hover:bg-[#FDF7F8] text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5">
+              <i data-lucide="database" class="w-3.5 h-3.5"></i>
+              <span>Pull Live Tutors &amp; Classes from Class Tracker</span>
+            </button>
+            <button id="btnCloudLogout" type="button" class="w-full py-2 px-4 rounded-full border border-[#E5CCD8] text-[#6B4A5E] hover:bg-[#F9EFF3] text-xs font-semibold cursor-pointer">
+              Sign Out
+            </button>
+          </div>
+          <p id="cloudSyncMsg" class="hidden text-xs text-[#5A3D4F] bg-[#FDF7F8] border border-[#EEDCE4] rounded-xl p-2.5"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- EXACT VIDYAKALVI CLASS TRACKER 5-DIGIT CODE FORMULA (getVk5Code) ---
+    function getVk5Code(rawId) {
+      const s = String(rawId || '');
+      if (!s) return '00000';
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return String(10000 + (Math.abs(h) % 90000));
+    }
+    function generateVKCode(seed) {
+      return '#' + getVk5Code(seed || Math.random());
+    }
+
+    function normalizeCode(raw, fallbackSeed) {
+      const trimmed = String(raw || '').trim();
+      const clean = trimmed.replace(/^#*/, '');
+      if (/^\d{5}$/.test(clean)) return '#' + clean;
+      if (trimmed.length >= 8) return '#' + getVk5Code(trimmed);
+      return generateVKCode(fallbackSeed);
+    }
+
+    // --- CHENNAI LOCALITIES & FUZZY ALIASES ---
+    const LOCALITY_ALIASES = {
+      'koyambedu': ['koyembed', 'koyembedu', 'koyambed', 'cmbt', 'koyambedu'],
+      'anna nagar': ['annanagar', 'anna ngr', 'anna nagar', 'annanagar west', 'annanagar east'],
+      'vadapalani': ['vadapalani', 'vadapalni', 'vada palani'],
+      'nanganallur': ['nanganallur', 'nanganalur', 'nangnallur'],
+      'pallavaram': ['pallavaram', 'pallavram', 'zamin pallavaram'],
+      'velachery': ['velachery', 'velacherry', 'velacheri'],
+      'porur': ['porur', 'poroor'],
+      'mogappair': ['mogappair', 'mogapair', 'mugappair'],
+      'kovilambakkam': ['kovilambakkam', 'kovilambakam', 'nanmangalam', 'sembakkam'],
+      'perumbakkam': ['perumbakkam', 'perumbakam', 'medavakkam'],
+      'adyar': ['adyar', 'adayar'],
+      't nagar': ['t nagar', 'tnagar', 'thyagaraya nagar'],
+      'tambaram': ['tambaram', 'tambram'],
+      'ashok nagar': ['ashok nagar', 'ashoknagar', 'kk nagar', 'k.k. nagar'],
+      'ambattur': ['ambattur', 'ambatur']
+    };
+
+    const NEARBY_AREAS = {
+      'koyambedu': ['vadapalani', 'anna nagar', 'mogappair', 'ashok nagar', 'arumbakkam'],
+      'anna nagar': ['koyambedu', 'mogappair', 'kilpauk', 'villivakkam'],
+      'vadapalani': ['koyambedu', 'ashok nagar', 'kk nagar', 'kodambakkam'],
+      'nanganallur': ['puzhithivakkam', 'pallavaram', 'velachery', 'madipakkam', 'kovilambakkam'],
+      'kovilambakkam': ['nanganallur', 'perumbakkam', 'velachery', 'pallavaram'],
+      'porur': ['valasaravakkam', 'koyambedu', 'vadapalani', 'ramapuram']
+    };
+
+    const SUBJECT_ALIASES = {
+      'maths': ['math', 'maths', 'mathematics', 'mat'],
+      'physics': ['phy', 'physics'],
+      'chemistry': ['chem', 'chemistry'],
+      'biology': ['bio', 'biology'],
+      'science': ['sci', 'science'],
+      'english': ['eng', 'english'],
+      'hindi': ['hindi', 'prathamic', 'madhyama'],
+      'accountancy': ['acc', 'accounts', 'accountancy', 'commerce'],
+      'economics': ['eco', 'economics'],
+      'computer science': ['cs', 'computer', 'computer science', 'python', 'coding']
+    };
+
+    const TODAY_STR = new Date().toISOString().slice(0, 10);
+
+    // --- SAMPLE DATA WITH VIDYAKALVI CODES & MULTI-CLASS ASSIGNMENTS ---
+    const SAMPLE_TUTORS = [
+      {
+        id: 't_1',
+        vkCode: '#48210',
+        name: 'Karthik Subramanian',
+        phone: '9840123456',
+        gender: 'Male',
+        qualification: 'M.Sc Mathematics, B.Ed',
+        experience: '5 Years',
+        subjects: ['Maths', 'Physics'],
+        area: 'Koyambedu',
+        nearby: 'Vadapalani, Anna Nagar',
+        mode: 'Home',
+        classes: 'Class 8–12 (CBSE, State)',
+        fee: '₹450/hr',
+        timing: 'Evening 5–8 PM · Tamil, English',
+        vehicle: true,
+        verified: true,
+        doNotAssign: false,
+        source: 'Mail Form',
+        status: 'Placed',
+        lastContacted: TODAY_STR,
+        notes: 'Strong in Class 10 & 12 board prep',
+        assignedClasses: [
+          { id: 'c_1', classCode: '#71402', student: 'Aarav K', subject: 'Maths', board: 'Class 10 CBSE', mode: 'Home', schedule: 'Koyambedu · Mon/Wed/Fri 6 PM', status: 'Active', parentPhone: '9840998877' },
+          { id: 'c_2', classCode: '#71485', student: 'Nithya S', subject: 'Physics', board: 'Class 12 State', mode: 'Home', schedule: 'Vadapalani · Tue/Thu/Sat 7 PM', status: 'Active', parentPhone: '9840223344' }
+        ],
+        isSample: true
+      },
+      {
+        id: 't_2',
+        vkCode: '#52934',
+        name: 'Revathi Krishnan',
+        phone: '9884234567',
+        gender: 'Female',
+        qualification: 'M.Sc, B.Ed',
+        experience: '6 Years',
+        subjects: ['Maths', 'Science'],
+        area: 'Vadapalani',
+        nearby: 'Koyambedu, Ashok Nagar',
+        mode: 'Both',
+        classes: 'Class 6–10 (CBSE, ICSE)',
+        fee: '₹400/hr',
+        timing: 'Evening 4–8 PM · Tamil, English',
+        vehicle: true,
+        verified: true,
+        doNotAssign: false,
+        source: 'Indeed',
+        status: 'Shortlisted',
+        lastContacted: TODAY_STR,
+        notes: 'Covers Koyambedu & Vadapalani',
+        assignedClasses: [
+          { id: 'c_3', classCode: '#83104', student: 'Rohan M', subject: 'Maths & Science', board: 'Class 8 ICSE', mode: 'Online', schedule: 'Mon–Thu 5 PM', status: 'Active', parentPhone: '9884110022' }
+        ],
+        isSample: true
+      },
+      {
+        id: 't_3',
+        vkCode: '#61048',
+        name: 'Aravindh Natarajan',
+        phone: '9790345678',
+        gender: 'Male',
+        qualification: 'B.Tech Mechanical',
+        experience: '4 Years',
+        subjects: ['Physics', 'Maths'],
+        area: 'Anna Nagar',
+        nearby: 'Koyambedu, Mogappair',
+        mode: 'Home',
+        classes: 'Class 11–12 (CBSE, NEET, JEE)',
+        fee: '₹550/hr',
+        timing: 'Evening 6–8:30 PM · English, Tamil',
+        vehicle: true,
+        verified: false,
+        doNotAssign: false,
+        source: 'Indeed',
+        status: 'Available',
+        lastContacted: '',
+        notes: 'Good for NEET/JEE numericals',
+        assignedClasses: [],
+        isSample: true
+      },
+      {
+        id: 't_4',
+        vkCode: '#39417',
+        name: 'Priya Dharshini',
+        phone: '9940456789',
+        gender: 'Female',
+        qualification: 'B.A, Praveen Uttarardh',
+        experience: '7 Years',
+        subjects: ['Hindi', 'English'],
+        area: 'Nanganallur',
+        nearby: 'Puzhithivakkam, Kovilambakkam',
+        mode: 'Online',
+        classes: 'Class 1–8 (CBSE, Hindi Sabha)',
+        fee: '₹300/hr',
+        timing: 'Flexible · Hindi, Tamil, English',
+        vehicle: false,
+        verified: true,
+        doNotAssign: false,
+        source: 'Mail Form',
+        status: 'Placed',
+        lastContacted: '',
+        notes: '1-on-1 online Hindi Sabha specialist',
+        assignedClasses: [
+          { id: 'c_4', classCode: '#64290', student: 'Diya B', subject: 'Hindi', board: 'Class 4 CBSE', mode: 'Online', schedule: 'Tue/Thu/Sat 5:30 PM', status: 'Active', parentPhone: '9962445566' },
+          { id: 'c_5', classCode: '#64311', student: 'Prathamic Batch A', subject: 'Hindi Sabha', board: 'Prathamic', mode: 'Online', schedule: 'Sat/Sun 10 AM', status: 'Active', parentPhone: '' }
+        ],
+        isSample: true
+      },
+      {
+        id: 't_5',
+        vkCode: '#77521',
+        name: 'Suresh Babu R',
+        phone: '9841567890',
+        gender: 'Male',
+        qualification: 'M.Com, M.Phil',
+        experience: '8 Years',
+        subjects: ['Accountancy', 'Economics'],
+        area: 'Nanganallur',
+        nearby: 'Pallavaram, Velachery',
+        mode: 'Both',
+        classes: 'Class 11–12 (CBSE, State)',
+        fee: '₹500/hr',
+        timing: 'Morning & Evening · Tamil, English',
+        vehicle: true,
+        verified: true,
+        doNotAssign: false,
+        source: 'Justdial',
+        status: 'Contacted',
+        lastContacted: TODAY_STR,
+        notes: 'Senior commerce tutor',
+        assignedClasses: [],
+        isSample: true
+      },
+      {
+        id: 't_6',
+        vkCode: '#29863',
+        name: 'Deepika Venkat',
+        phone: '9003678901',
+        gender: 'Female',
+        qualification: 'M.Sc Biotechnology',
+        experience: '3 Years',
+        subjects: ['Chemistry', 'Biology'],
+        area: 'Porur',
+        nearby: 'Koyambedu, Vadapalani',
+        mode: 'Home',
+        classes: 'Class 10–12 (CBSE, NEET)',
+        fee: '₹400/hr',
+        timing: 'Evening 5–8 PM · English, Tamil',
+        vehicle: true,
+        verified: false,
+        doNotAssign: false,
+        source: 'Mail Form',
+        status: 'Available',
+        lastContacted: '',
+        notes: 'Covers Porur & Koyambedu belt',
+        assignedClasses: [],
+        isSample: true
+      }
+    ];
+
+    const SAMPLE_LEADS = [
+      {
+        id: 'l_1',
+        name: 'Rajeshwari M',
+        phone: '9840998877',
+        subject: 'Maths',
+        area: 'Koyambedu',
+        mode: 'Home',
+        classes: 'Class 10 CBSE',
+        source: 'Justdial',
+        status: 'New',
+        followUpDate: TODAY_STR,
+        lastContacted: '',
+        notes: 'Needs evening 6 PM home tutor near CMBT',
+        isSample: true
+      },
+      {
+        id: 'l_2',
+        name: 'Senthil Kumar',
+        phone: '9790112233',
+        subject: 'Physics',
+        area: 'Anna Nagar',
+        mode: 'Home',
+        classes: 'Class 12 CBSE',
+        source: 'Justdial',
+        status: 'Demo Scheduled',
+        followUpDate: TODAY_STR,
+        lastContacted: TODAY_STR,
+        notes: 'Urgent board exam prep, 3 days/week',
+        isSample: true
+      },
+      {
+        id: 'l_3',
+        name: 'Anitha Balaji',
+        phone: '9962445566',
+        subject: 'Hindi',
+        area: 'Nanganallur',
+        mode: 'Online',
+        classes: 'Class 4 CBSE',
+        source: 'Justdial',
+        status: 'Follow-up',
+        followUpDate: '',
+        lastContacted: '',
+        notes: 'Looking for 1-on-1 spoken & school Hindi',
+        isSample: true
+      }
+    ];
+
+    // --- STATE ---
+    const STORAGE_KEY = 'vk_tutor_lead_hub_v3';
+    let state = {
+      activeTab: 'tutors',
+      importTab: 'bulk',
+      tutors: [],
+      leads: [],
+      expandedTutorClasses: {},
+      selectedTutorIds: [],
+      activeLeadId: null,
+      pin: '',
+      isLocked: false,
+      search: '',
+      classSearch: '',
+      leadSearch: '',
+      filterMode: 'all',
+      filterBoard: 'all',
+      filterGender: 'all',
+      filterSource: 'all',
+      filterArea: 'all',
+      filterStatus: 'all',
+      filterVerifiedOnly: false,
+      filterHasClassesOnly: false,
+      filterHideFlagged: true,
+      queue: { open: false, type: 'tutors', items: [], index: 0 }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.tutors) && Array.isArray(parsed.leads)) {
+            state.tutors = parsed.tutors.map(t => ({
+              ...t,
+              vkCode: t.vkCode || generateVKCode(t.phone || t.name),
+              assignedClasses: Array.isArray(t.assignedClasses) ? t.assignedClasses : []
+            }));
+            state.leads = parsed.leads;
+            state.pin = parsed.pin || '';
+            state.isLocked = Boolean(state.pin);
+            return;
+          }
+        }
+      } catch (e) {}
+      state.tutors = JSON.parse(JSON.stringify(SAMPLE_TUTORS));
+      state.leads = JSON.parse(JSON.stringify(SAMPLE_LEADS));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          tutors: state.tutors,
+          leads: state.leads,
+          pin: state.pin
+        }));
+      } catch (e) {}
+      if (typeof scheduleCloudPush === 'function') scheduleCloudPush();
+    }
+
+    // --- PARENT-SAFE PROFILE FORMATTER ---
+    function maskNameForParent(fullName) {
+      const parts = String(fullName || 'Tutor').trim().split(/\s+/);
+      if (parts.length === 1) return parts[0];
+      return `${parts[0]} ${parts[1][0].toUpperCase()}.`;
+    }
+
+    function buildParentProfileText(t) {
+      const modeLabel = t.mode === 'Both' ? 'Home & Online Tuition' : (t.mode === 'Online' ? 'Online Tuition' : 'Home Tuition');
+      return [
+        'Tutor Profile — VidyaKalvi Academy',
+        `Tutor Code: ${t.vkCode || generateVKCode(t.phone || t.name)}`,
+        `Name: ${maskNameForParent(t.name)}`,
+        `Qualification: ${t.qualification || 'Graduate'}`,
+        `Experience: ${t.experience || 'Experienced'}`,
+        `Subjects: ${(t.subjects || []).join(', ')}`,
+        `Classes Handled: ${t.classes || 'All Classes'}`,
+        `Location / Mode: ${t.area} (${modeLabel})`
+      ].join('\n');
+    }
+
+    // --- FUZZY MATCHING & SEARCH ---
+    function levenshtein(a, b) {
+      if (a === b) return 0;
+      const m = a.length, n = b.length;
+      if (!m) return n;
+      if (!n) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[m][n];
+    }
+
+    function resolveToken(rawToken) {
+      const t = rawToken.toLowerCase().trim();
+      if (!t || ['tutor', 'tutors', 'teacher', 'need', 'for', 'in', 'near', 'tuition'].includes(t)) {
+        return { type: 'ignore', canonical: t, original: t };
+      }
+      if (t === 'home' || t === 'offline') return { type: 'mode', canonical: 'home', original: t };
+      if (t === 'online') return { type: 'mode', canonical: 'online', original: t };
+      if (t === 'female' || t === 'lady' || t === 'mam') return { type: 'gender', canonical: 'female', original: t };
+      if (t === 'male' || t === 'sir' || t === 'gents') return { type: 'gender', canonical: 'male', original: t };
+
+      for (const [canon, aliases] of Object.entries(SUBJECT_ALIASES)) {
+        if (aliases.includes(t)) return { type: 'subject', canonical: canon, original: t };
+      }
+      for (const [canon, aliases] of Object.entries(LOCALITY_ALIASES)) {
+        if (aliases.includes(t) || canon.replace(/\s+/g, '') === t) {
+          return { type: 'area', canonical: canon, original: t, corrected: canon !== t };
+        }
+        if (t.length >= 5) {
+          for (const al of aliases) {
+            if (Math.abs(al.length - t.length) <= 2 && levenshtein(al, t) <= 2) {
+              return { type: 'area', canonical: canon, original: t, corrected: true };
+            }
+          }
+        }
+      }
+      return { type: 'text', canonical: t, original: t };
+    }
+
+    function getFilteredTutors() {
+      const query = state.search.trim();
+      const rawTokens = query ? query.toLowerCase().split(/[\s,]+/).filter(Boolean) : [];
+      const mergedTokens = [];
+      for (let i = 0; i < rawTokens.length; i++) {
+        const pair = rawTokens[i] + ' ' + (rawTokens[i + 1] || '');
+        if (LOCALITY_ALIASES[pair]) {
+          mergedTokens.push({ type: 'area', canonical: pair, original: pair, corrected: false });
+          i++;
+        } else {
+          mergedTokens.push(resolveToken(rawTokens[i]));
+        }
+      }
+
+      const activeTokens = mergedTokens.filter(tk => tk.type !== 'ignore');
+      const corrections = activeTokens.filter(tk => tk.corrected).map(tk => `"${tk.original}" → ${toTitleCase(tk.canonical)}`);
+
+      const filtered = state.tutors.filter(tutor => {
+        if (state.filterHideFlagged && tutor.doNotAssign) return false;
+        if (state.filterVerifiedOnly && !tutor.verified) return false;
+        if (state.filterHasClassesOnly && !(tutor.assignedClasses || []).length) return false;
+        if (state.filterMode !== 'all') {
+          if (state.filterMode === 'Home' && tutor.mode !== 'Home' && tutor.mode !== 'Both') return false;
+          if (state.filterMode === 'Online' && tutor.mode !== 'Online' && tutor.mode !== 'Both') return false;
+          if (state.filterMode === 'Both' && tutor.mode !== 'Both') return false;
+        }
+        if (state.filterBoard !== 'all' && !(tutor.classes || '').toLowerCase().includes(state.filterBoard.toLowerCase())) return false;
+        if (state.filterGender !== 'all' && (tutor.gender || '').toLowerCase() !== state.filterGender.toLowerCase()) return false;
+        if (state.filterSource !== 'all' && tutor.source !== state.filterSource) return false;
+        if (state.filterStatus !== 'all' && tutor.status !== state.filterStatus) return false;
+        if (state.filterArea !== 'all') {
+          const areaTarget = state.filterArea.toLowerCase();
+          const covers = `${tutor.area || ''} ${tutor.nearby || ''}`.toLowerCase();
+          if (!covers.includes(areaTarget)) return false;
+        }
+
+        if (!activeTokens.length) return true;
+
+        const assignedStr = (tutor.assignedClasses || [])
+          .map(c => `${c.classCode} ${c.student} ${c.subject} ${c.board} ${c.schedule}`)
+          .join(' ');
+
+        const haystack = [
+          tutor.vkCode, tutor.name, tutor.phone, tutor.gender, tutor.qualification, tutor.experience,
+          (tutor.subjects || []).join(' '), tutor.area, tutor.nearby || '', tutor.mode,
+          tutor.classes, tutor.timing || '', tutor.source, tutor.notes || '', assignedStr
+        ].join(' ').toLowerCase();
+
+        return activeTokens.every(tk => {
+          if (tk.type === 'mode') {
+            if (tk.canonical === 'home') return tutor.mode === 'Home' || tutor.mode === 'Both';
+            if (tk.canonical === 'online') return tutor.mode === 'Online' || tutor.mode === 'Both';
+          }
+          if (tk.type === 'gender') return (tutor.gender || '').toLowerCase() === tk.canonical;
+          if (tk.type === 'subject') {
+            const aliases = SUBJECT_ALIASES[tk.canonical] || [tk.canonical];
+            return aliases.some(a => haystack.includes(a));
+          }
+          if (tk.type === 'area') {
+            if (haystack.includes(tk.canonical)) return true;
+            const nearby = NEARBY_AREAS[tk.canonical] || [];
+            return nearby.some(n => (tutor.area || '').toLowerCase().includes(n));
+          }
+          return haystack.includes(tk.canonical);
+        });
+      });
+
+      const areaToken = activeTokens.find(tk => tk.type === 'area');
+      if (areaToken) {
+        filtered.sort((a, b) => {
+          const aExact = (a.area || '').toLowerCase().includes(areaToken.canonical) ? 1 : 0;
+          const bExact = (b.area || '').toLowerCase().includes(areaToken.canonical) ? 1 : 0;
+          return bExact - aExact;
+        });
+      }
+
+      return { filtered, corrections, areaToken };
+    }
+
+    function toTitleCase(str) { return String(str || '').replace(/\b\w/g, c => c.toUpperCase()); }
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // --- SMART PARSERS ---
+    function extractPhone(text) {
+      const m = text.match(/(?:\+91[\s-]?)?([6-9]\d{9})\b/);
+      return m ? m[1] : '';
+    }
+    function detectSubjects(text) {
+      const lower = text.toLowerCase();
+      const found = [];
+      for (const [canon, aliases] of Object.entries(SUBJECT_ALIASES)) {
+        if (aliases.some(a => new RegExp('\\b' + a + '\\b', 'i').test(lower))) found.push(toTitleCase(canon));
+      }
+      return found.length ? found : ['General'];
+    }
+    function detectArea(text) {
+      const lower = text.toLowerCase();
+      for (const [canon, aliases] of Object.entries(LOCALITY_ALIASES)) {
+        if (aliases.some(a => lower.includes(a))) return toTitleCase(canon);
+      }
+      const areaMatch = text.match(/(?:area|location|locality|city|address)\s*[:\-]\s*([^\n,|]+)/i);
+      if (areaMatch) return areaMatch[1].trim();
+      return 'Chennai';
+    }
+    function detectMode(text) {
+      const lower = text.toLowerCase();
+      const hasHome = /\b(home|offline|in-person|visit)\b/.test(lower);
+      const hasOnline = /\b(online|zoom|gmeet|remote)\b/.test(lower);
+      if (hasHome && hasOnline) return 'Both';
+      if (hasOnline) return 'Online';
+      return 'Home';
+    }
+    function detectClasses(text) {
+      const m = text.match(/(?:class|grade|std)\s*[0-9]+(?:\s*[-–to]+\s*[0-9]+)?(?:\s*(?:cbse|icse|state|neet|jee))*/i);
+      if (m) return m[0].trim();
+      const boards = [];
+      if (/cbse/i.test(text)) boards.push('CBSE');
+      if (/icse/i.test(text)) boards.push('ICSE');
+      if (/state/i.test(text)) boards.push('State');
+      if (/neet/i.test(text)) boards.push('NEET');
+      if (/jee/i.test(text)) boards.push('JEE');
+      return boards.length ? boards.join(', ') : 'All Classes';
+    }
+    function extractName(block) {
+      const labeled = block.match(/(?:name|caller|candidate|student|parent|tutor)\s*[:\-]\s*([^\n,|]+)/i);
+      if (labeled) return labeled[1].trim();
+      const firstLine = block.split('\n')[0].split('|')[0].replace(/(?:\+91[\s-]?)?[6-9]\d{9}/g, '').trim();
+      if (firstLine && firstLine.length <= 40 && !/new lead|justdial|indeed|form submission/i.test(firstLine)) return firstLine;
+      return 'Unnamed Contact';
+    }
+
+    function parseBulkBlocks(rawText, source, recordType) {
+      const blocks = rawText.split(/\n\s*---+\s*\n|\n\s*\n/).map(b => b.trim()).filter(Boolean);
+      let added = 0, skipped = 0;
+
+      blocks.forEach(block => {
+        const phone = extractPhone(block);
+        const name = extractName(block);
+        const subjects = detectSubjects(block);
+        const area = detectArea(block);
+        const mode = detectMode(block);
+        const classes = detectClasses(block);
+        const qualMatch = block.match(/(?:qualification|degree|edu)\s*[:\-]\s*([^\n|]+)/i);
+        const expMatch = block.match(/(\d+\+?\s*(?:yrs?|years?))/i);
+        const codeMatch = block.match(/#(\d{5})/);
+
+        if (recordType === 'lead') {
+          if (phone && state.leads.some(l => l.phone === phone)) { skipped++; return; }
+          state.leads.unshift({
+            id: 'l_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name, phone: phone || 'No phone', subject: subjects.join(', '), area, mode, classes,
+            source, status: 'New', followUpDate: TODAY_STR, lastContacted: '',
+            notes: block.replace(/\s+/g, ' ').slice(0, 120), isSample: false
+          });
+          added++;
+        } else {
+          if (phone && state.tutors.some(t => t.phone === phone)) { skipped++; return; }
+          state.tutors.unshift({
+            id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            vkCode: codeMatch ? '#' + codeMatch[1] : generateVKCode(phone || name),
+            name, phone: phone || 'No phone',
+            gender: /\b(female|mrs|ms|lady)\b/i.test(block) ? 'Female' : 'Male',
+            qualification: qualMatch ? qualMatch[1].trim() : 'Graduate',
+            experience: expMatch ? expMatch[1].trim() : '1+ Year',
+            subjects, area, nearby: '', mode, classes, fee: '', timing: '',
+            vehicle: /bike|scooty|two.?wheeler|vehicle/i.test(block),
+            verified: false, doNotAssign: false, source, status: 'Available', lastContacted: '',
+            notes: block.replace(/\s+/g, ' ').slice(0, 120), assignedClasses: [], isSample: false
+          });
+          added++;
+        }
+      });
+      return { added, skipped };
+    }
+
+    function parseCsvText(csvText, source) {
+      const lines = csvText.split(/\r?\n/).filter(l => l.trim());
+      if (lines.length < 2) return { added: 0, skipped: 0 };
+      const headers = lines[0].split(',').map(h => h.replace(/^"|"$/g, '').trim().toLowerCase());
+      let added = 0, skipped = 0;
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || lines[i].split(',');
+        const cleanCols = cols.map(c => c.replace(/^"|"$/g, '').trim());
+        const rowText = cleanCols.join(' ');
+        const getCol = keys => {
+          const idx = headers.findIndex(h => keys.some(k => h.includes(k)));
+          return idx >= 0 && cleanCols[idx] ? cleanCols[idx] : '';
+        };
+
+        const name = getCol(['name', 'candidate', 'tutor', 'full']) || cleanCols[0] || 'Unnamed Tutor';
+        const phone = extractPhone(getCol(['phone', 'mobile', 'contact', 'whatsapp']) || rowText);
+        if (phone && state.tutors.some(t => t.phone === phone)) { skipped++; continue; }
+
+        const subjRaw = getCol(['subject', 'skill', 'job']);
+        const subjects = subjRaw ? subjRaw.split(/[\/;|]+/).map(s => s.trim()).filter(Boolean) : detectSubjects(rowText);
+        state.tutors.unshift({
+          id: 't_' + Date.now() + '_' + i,
+          vkCode: normalizeCode(getCol(['code', 'vk']), phone || name),
+          name, phone: phone || 'No phone',
+          gender: getCol(['gender']) || 'Female',
+          qualification: getCol(['qual', 'degree', 'edu']) || 'Graduate',
+          experience: getCol(['exp']) || '1+ Year',
+          subjects,
+          area: getCol(['area', 'location', 'city', 'locality']) || detectArea(rowText),
+          nearby: '',
+          mode: detectMode(getCol(['mode', 'type']) || rowText),
+          classes: getCol(['class', 'board', 'grade']) || detectClasses(rowText),
+          fee: getCol(['fee', 'rate', 'salary']) || '',
+          timing: '', vehicle: false, verified: false, doNotAssign: false,
+          source, status: 'Available', lastContacted: '',
+          notes: getCol(['note', 'email']) || '', assignedClasses: [], isSample: false
+        });
+        added++;
+      }
+      return { added, skipped };
+    }
+
+    // --- RENDERING ---
+    function populateAreaFilter() {
+      const select = document.getElementById('filterArea');
+      const current = state.filterArea;
+      const areaSet = new Set();
+      state.tutors.forEach(t => {
+        if (t.area) areaSet.add(t.area.trim());
+        if (t.nearby) t.nearby.split(',').forEach(n => { if (n.trim()) areaSet.add(n.trim()); });
+      });
+      const areas = Array.from(areaSet).sort();
+      select.innerHTML = '<option value="all">All Chennai Areas</option>' +
+        areas.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
+      select.value = areas.includes(current) ? current : 'all';
+    }
+
+    function renderTutors() {
+      const { filtered, corrections, areaToken } = getFilteredTutors();
+      const activeLead = state.leads.find(l => l.id === state.activeLeadId) || null;
+
+      const banner = document.getElementById('activeLeadBanner');
+      if (activeLead) {
+        document.getElementById('activeLeadBannerText').textContent =
+          `Matching for ${activeLead.name} (${activeLead.phone}) — ${activeLead.subject} · ${activeLead.area} · ${activeLead.mode}`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      const hintBox = document.getElementById('fuzzyHint');
+      const hintText = document.getElementById('fuzzyHintText');
+      if (corrections.length) {
+        hintText.textContent = 'Smart match corrected: ' + corrections.join(', ') + ' (including nearby Chennai areas)';
+        hintBox.classList.remove('hidden');
+      } else if (areaToken) {
+        hintText.textContent = `Showing ${toTitleCase(areaToken.canonical)} tutors first, plus nearby localities.`;
+        hintBox.classList.remove('hidden');
+      } else {
+        hintBox.classList.add('hidden');
+      }
+
+      document.getElementById('tutorResultCount').textContent = `Showing ${filtered.length} of ${state.tutors.length} tutors`;
+
+      const selCount = state.selectedTutorIds.filter(id => state.tutors.some(t => t.id === id)).length;
+      document.getElementById('shortlistBtnLabel').textContent = `Copy Shortlist for Parent (${selCount})`;
+      document.getElementById('btnCopyShortlist').classList.toggle('hidden', selCount === 0);
+      document.getElementById('btnSendShortlistToLead').classList.toggle('hidden', selCount === 0 || !activeLead);
+
+      const container = document.getElementById('tutorsList');
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="md:col-span-2 card-surface rounded-2xl p-8 text-center space-y-2">
+            <p class="text-sm font-semibold text-[#2E0D22]">No matching tutors found</p>
+            <p class="text-xs text-[#6B4A5E]">Try broadening your search, clearing filters, or importing more forms.</p>
+          </div>`;
+        return;
+      }
+
+      const statusColors = {
+        'Available': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        'Contacted': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Shortlisted': 'bg-purple-50 text-purple-800 border-purple-200',
+        'Placed': 'bg-slate-100 text-slate-700 border-slate-200'
+      };
+      const sourceColors = {
+        'Mail Form': 'bg-rose-50 text-rose-800',
+        'Indeed': 'bg-blue-50 text-blue-800',
+        'Justdial': 'bg-orange-50 text-orange-800',
+        'Manual': 'bg-gray-100 text-gray-700'
+      };
+
+      container.innerHTML = filtered.map(t => {
+        const waNum = (t.phone || '').replace(/\D/g, '');
+        const isChecked = state.selectedTutorIds.includes(t.id);
+        const classesList = t.assignedClasses || [];
+        const isExpanded = Boolean(state.expandedTutorClasses[t.id]);
+        const waLink = waNum.length >= 10
+          ? `https://wa.me/91${waNum.slice(-10)}?text=${encodeURIComponent(`Hi ${t.name} (${t.vkCode}), we have a ${(t.subjects || [])[0] || ''} tuition requirement near ${t.area}. Are you available?`)}`
+          : '#';
+        const leadPhone = activeLead ? (activeLead.phone || '').replace(/\D/g, '') : '';
+        const sendToLeadLink = leadPhone.length >= 10
+          ? `https://wa.me/91${leadPhone.slice(-10)}?text=${encodeURIComponent(buildParentProfileText(t))}`
+          : '';
+
+        return `
+          <article class="card-surface rounded-2xl p-4 flex flex-col justify-between gap-3 ${t.doNotAssign ? 'border-rose-300 bg-rose-50/40' : ''}">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <input type="checkbox" data-select-tutor="${t.id}" ${isChecked ? 'checked' : ''} class="mt-1 accent-[#7A1F4D] cursor-pointer shrink-0" title="Select for parent shortlist" />
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="px-2 py-0.5 rounded-md bg-[#2E0D22] text-white font-mono text-[11px] font-bold tracking-wide" title="VidyaKalvi Tutor Code">${escapeHtml(t.vkCode)}</span>
+                      <h3 class="text-sm sm:text-base font-bold text-[#2E0D22] truncate">${escapeHtml(t.name)}</h3>
+                      ${t.verified ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">✓ Verified</span>' : ''}
+                      ${t.doNotAssign ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold">Flagged</span>' : ''}
+                    </div>
+                    <p class="text-xs text-[#6B4A5E] mt-0.5">
+                      ${escapeHtml(t.phone)} · ${escapeHtml(t.gender || '')}${t.experience ? ' · ' + escapeHtml(t.experience) : ''}${t.fee ? ' · <strong class="text-[#5B1438]">' + escapeHtml(t.fee) + '</strong>' : ''}
+                    </p>
+                  </div>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${sourceColors[t.source] || 'bg-gray-100 text-gray-700'}">
+                  ${escapeHtml(t.source)}
+                </span>
+              </div>
+
+              <p class="text-xs text-[#4A2C3E]">
+                <strong>${escapeHtml(t.qualification || 'Graduate')}</strong> · ${escapeHtml(t.classes || 'All Classes')}
+              </p>
+
+              <div class="flex flex-wrap gap-1.5">
+                ${(t.subjects || []).map(s => `<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F7EBF0] text-[#5B1438]">${escapeHtml(s)}</span>`).join('')}
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#7A1F4D] text-white">${escapeHtml(t.mode === 'Both' ? 'Home & Online' : t.mode)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium border border-[#E5CCD8] text-[#5B1438]">📍 ${escapeHtml(t.area)}${t.nearby ? ' (+' + escapeHtml(t.nearby) + ')' : ''}</span>
+                ${t.vehicle ? '<span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-700">🛵 Vehicle</span>' : ''}
+              </div>
+
+              <!-- Assigned Classes Drawer -->
+              <div class="rounded-xl bg-[#FDF9FA] border border-[#EEDCE4] p-2.5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <button data-toggle-classes="${t.id}" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5B1438] hover:underline cursor-pointer">
+                    <i data-lucide="${isExpanded ? 'chevron-down' : 'chevron-right'}" class="w-3.5 h-3.5"></i>
+                    <span>Assigned Classes (${classesList.length})</span>
+                  </button>
+                  <button data-open-assign="${t.id}" type="button" class="px-2.5 py-0.5 rounded-full bg-white border border-[#D9B8C7] hover:bg-[#F7EBF0] text-[11px] font-semibold text-[#5B1438] cursor-pointer">
+                    + Assign Class
+                  </button>
+                </div>
+
+                ${isExpanded ? (classesList.length ? `
+                  <div class="space-y-1.5 pt-1 border-t border-[#F0DFE7]">
+                    ${classesList.map(c => `
+                      <div class="flex items-start justify-between gap-2 bg-white rounded-lg border border-[#F0DFE7] px-2.5 py-1.5 text-xs">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#F7EBF0] text-[#5B1438]">${escapeHtml(c.classCode)}</span>
+                            <span class="font-semibold text-[#2E0D22]">${escapeHtml(c.student)}</span>
+                            <span class="text-[11px] text-[#6B4A5E]">· ${escapeHtml(c.subject)} (${escapeHtml(c.board)})</span>
+                          </div>
+                          <p class="text-[11px] text-[#7A596D] mt-0.5">${escapeHtml(c.mode)} · ${escapeHtml(c.schedule)}</p>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <span class="text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${c.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">${escapeHtml(c.status)}</span>
+                          <button data-remove-class="${t.id}|${c.id}" type="button" class="p-1 text-[#9B7A8E] hover:text-rose-700 cursor-pointer" title="Remove class">
+                            <i data-lucide="x" class="w-3 h-3"></i>
+                          </button>
+                        </div>
+                      </div>`).join('')}
+                  </div>` : '<p class="text-[11px] text-[#7A596D] pt-1">No classes assigned yet. Click "+ Assign Class" to link one.</p>') : ''}
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#7A596D]">
+                <span>${escapeHtml(t.timing || t.notes || '')}</span>
+                ${t.lastContacted ? `<span class="text-emerald-700 font-medium">Contacted: ${escapeHtml(t.lastContacted)}</span>` : ''}
+              </div>
+            </div>
+
+            <!-- Action Row -->
+            <div class="pt-2.5 border-t border-[#F4E6EC] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <select data-tutor-status="${t.id}" class="text-xs font-semibold px-2.5 py-1 rounded-full border cursor-pointer focus:outline-none ${statusColors[t.status] || ''}">
+                  <option value="Available" ${t.status === 'Available' ? 'selected' : ''}>Available</option>
+                  <option value="Contacted" ${t.status === 'Contacted' ? 'selected' : ''}>Contacted</option>
+                  <option value="Shortlisted" ${t.status === 'Shortlisted' ? 'selected' : ''}>Shortlisted</option>
+                  <option value="Placed" ${t.status === 'Placed' ? 'selected' : ''}>Placed</option>
+                </select>
+                <button data-copy-parent="${t.id}" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FDF2F6] border border-[#E5CCD8] hover:bg-[#F7EBF0] text-[#5B1438] text-xs font-semibold transition cursor-pointer" title="Copy parent-safe profile">
+                  <i data-lucide="user-round-check" class="w-3.5 h-3.5"></i>
+                  <span>Copy for Parent</span>
+                </button>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                ${sendToLeadLink ? `<a href="${sendToLeadLink}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-full plum-bg plum-bg-hover text-white text-xs font-semibold">Send to Parent</a>` : ''}
+                ${waNum.length >= 10 ? `
+                  <a data-contact-tutor="${t.id}" href="${waLink}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium">WhatsApp</a>
+                  <a data-contact-tutor="${t.id}" href="tel:${waNum}" class="px-2.5 py-1.5 rounded-full bg-[#F7EBF0] hover:bg-[#EEDCE4] text-[#5B1438] text-xs font-medium">Call</a>` : ''}
+                <button data-edit-tutor="${t.id}" type="button" class="p-1.5 rounded-full text-[#6B4A5E] hover:text-[#7A1F4D] hover:bg-[#F7EBF0] cursor-pointer" title="Edit tutor & code">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button data-delete-tutor="${t.id}" type="button" class="p-1.5 rounded-full text-[#9B7A8E] hover:text-rose-700 hover:bg-rose-50 cursor-pointer" title="Delete tutor">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function renderAllClasses() {
+      const q = state.classSearch.trim().toLowerCase();
+      const rows = [];
+      state.tutors.forEach(t => {
+        (t.assignedClasses || []).forEach(c => {
+          const hay = `${t.vkCode} ${t.name} ${c.classCode} ${c.student} ${c.subject} ${c.board} ${c.mode} ${c.schedule} ${c.status}`.toLowerCase();
+          if (!q || hay.includes(q)) rows.push({ tutor: t, cls: c });
+        });
+      });
+
+      const container = document.getElementById('allClassesList');
+      if (!rows.length) {
+        container.innerHTML = `
+          <div class="md:col-span-2 card-surface rounded-2xl p-8 text-center space-y-2">
+            <p class="text-sm font-semibold text-[#2E0D22]">No assigned classes found</p>
+            <p class="text-xs text-[#6B4A5E]">Assign classes directly from any tutor card in the Tutors tab.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = rows.map(({ tutor, cls }) => `
+        <article class="card-surface rounded-2xl p-4 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded-md bg-[#7A1F4D] text-white font-mono text-xs font-bold">${escapeHtml(cls.classCode)}</span>
+              <h3 class="text-sm font-bold text-[#2E0D22]">${escapeHtml(cls.student)}</h3>
+              <span class="text-xs text-[#6B4A5E]">· ${escapeHtml(cls.subject)}</span>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${cls.status === 'Active' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}">${escapeHtml(cls.status)}</span>
+          </div>
+          <p class="text-xs text-[#4A2C3E]">${escapeHtml(cls.board)} · ${escapeHtml(cls.mode)} · ${escapeHtml(cls.schedule)}</p>
+          <div class="pt-2 border-t border-[#F4E6EC] flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded bg-[#2E0D22] text-white font-mono text-[10px] font-bold">${escapeHtml(tutor.vkCode)}</span>
+              <span class="font-semibold text-[#5B1438]">${escapeHtml(tutor.name)}</span>
+              <span class="text-[#7A596D]">(${escapeHtml(tutor.phone)})</span>
+            </div>
+            <button data-remove-class-global="${tutor.id}|${cls.id}" type="button" class="text-xs text-rose-700 hover:underline cursor-pointer">Remove</button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderLeads() {
+      const q = state.leadSearch.trim().toLowerCase();
+      const filtered = state.leads.filter(l => {
+        if (!q) return true;
+        return [l.name, l.phone, l.subject, l.area, l.mode, l.classes, l.status, l.notes].join(' ').toLowerCase().includes(q);
+      });
+
+      const container = document.getElementById('leadsList');
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="md:col-span-2 card-surface rounded-2xl p-8 text-center space-y-2">
+            <p class="text-sm font-semibold text-[#2E0D22]">No leads yet</p>
+            <p class="text-xs text-[#6B4A5E]">Click "+ Paste JD Leads" to extract Justdial inquiries into an exportable list.</p>
+          </div>`;
+        return;
+      }
+
+      const leadStatusColors = {
+        'New': 'bg-blue-50 text-blue-800 border-blue-200',
+        'Follow-up': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Demo Scheduled': 'bg-purple-50 text-purple-800 border-purple-200',
+        'Converted': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        'Lost': 'bg-slate-100 text-slate-600 border-slate-200'
+      };
+
+      container.innerHTML = filtered.map(l => {
+        const waNum = (l.phone || '').replace(/\D/g, '');
+        const waLink = waNum.length >= 10
+          ? `https://wa.me/91${waNum.slice(-10)}?text=${encodeURIComponent(`Hello ${l.name}, regarding your ${l.subject} ${l.mode} tuition enquiry in ${l.area}, we have verified tutors ready.`)}`
+          : '#';
+        const isDueToday = l.followUpDate && l.followUpDate <= TODAY_STR && l.status !== 'Converted' && l.status !== 'Lost';
+
+        return `
+          <article class="card-surface rounded-2xl p-4 flex flex-col justify-between gap-3 ${isDueToday ? 'border-amber-300' : ''}">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <h3 class="text-sm sm:text-base font-bold text-[#2E0D22]">${escapeHtml(l.name)}</h3>
+                    ${isDueToday ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold">Follow-up Due</span>' : ''}
+                  </div>
+                  <p class="text-xs text-[#6B4A5E]">${escapeHtml(l.phone)} · ${escapeHtml(l.classes || '')}</p>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-orange-50 text-orange-800">${escapeHtml(l.source)}</span>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#F7EBF0] text-[#5B1438]">${escapeHtml(l.subject)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#2E0D22] text-white">${escapeHtml(l.mode)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium border border-[#E5CCD8] text-[#5B1438]">📍 ${escapeHtml(l.area)}</span>
+                ${l.followUpDate ? `<span class="px-2 py-0.5 rounded-full text-[11px] bg-amber-50 text-amber-800">📅 ${escapeHtml(l.followUpDate)}</span>` : ''}
+              </div>
+              ${l.notes ? `<p class="text-xs text-[#5B3D4E]">${escapeHtml(l.notes)}</p>` : ''}
+              ${l.lastContacted ? `<p class="text-[11px] text-emerald-700 font-medium">Last contacted: ${escapeHtml(l.lastContacted)}</p>` : ''}
+            </div>
+
+            <div class="pt-2.5 border-t border-[#F4E6EC] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <select data-lead-status="${l.id}" class="text-xs font-semibold px-2.5 py-1 rounded-full border cursor-pointer focus:outline-none ${leadStatusColors[l.status] || ''}">
+                  <option value="New" ${l.status === 'New' ? 'selected' : ''}>New</option>
+                  <option value="Follow-up" ${l.status === 'Follow-up' ? 'selected' : ''}>Follow-up</option>
+                  <option value="Demo Scheduled" ${l.status === 'Demo Scheduled' ? 'selected' : ''}>Demo Scheduled</option>
+                  <option value="Converted" ${l.status === 'Converted' ? 'selected' : ''}>Converted</option>
+                  <option value="Lost" ${l.status === 'Lost' ? 'selected' : ''}>Lost</option>
+                </select>
+                <button data-match-lead="${l.id}" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full plum-bg plum-bg-hover text-white text-xs font-semibold transition cursor-pointer">
+                  <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                  <span>Find Matching Tutors</span>
+                </button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${waNum.length >= 10 ? `<a data-contact-lead="${l.id}" href="${waLink}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium">WhatsApp</a>` : ''}
+                <button data-edit-lead="${l.id}" type="button" class="p-1.5 rounded-full text-[#6B4A5E] hover:text-[#7A1F4D] hover:bg-[#F7EBF0] cursor-pointer" title="Edit lead">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button data-delete-lead="${l.id}" type="button" class="p-1.5 rounded-full text-[#9B7A8E] hover:text-rose-700 hover:bg-rose-50 cursor-pointer" title="Delete lead">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function renderPinState() {
+      const hasPin = Boolean(state.pin);
+      document.getElementById('pinOverlay').classList.toggle('hidden', !state.isLocked);
+      document.getElementById('btnLockNow').classList.toggle('hidden', !hasPin);
+      document.getElementById('btnDisablePin').classList.toggle('hidden', !hasPin);
+      document.getElementById('pinStatusText').textContent = hasPin
+        ? 'PIN lock is ACTIVE. The app will ask for your 4-digit PIN on reload.'
+        : 'PIN lock is currently OFF.';
+    }
+
+    function renderAll() {
+      const totalClasses = state.tutors.reduce((sum, t) => sum + (t.assignedClasses || []).length, 0);
+      document.getElementById('badgeTutors').textContent = state.tutors.length;
+      document.getElementById('badgeClasses').textContent = totalClasses;
+      document.getElementById('badgeLeads').textContent = state.leads.length;
+
+      const hasSamples = state.tutors.some(t => t.isSample) || state.leads.some(l => l.isSample);
+      document.getElementById('btnClearSamples').classList.toggle('hidden', !hasSamples);
+      document.getElementById('btnLoadSamples').classList.toggle('hidden', hasSamples || (state.tutors.length > 0 && state.leads.length > 0));
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        btn.className = 'nav-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition cursor-pointer ' +
+          (isActive ? 'plum-bg text-white' : 'bg-[#F7EBF0] text-[#5B1438] hover:bg-[#EEDCE4]');
+      });
+
+      document.getElementById('view-tutors').classList.toggle('hidden', state.activeTab !== 'tutors');
+      document.getElementById('view-classes').classList.toggle('hidden', state.activeTab !== 'classes');
+      document.getElementById('view-leads').classList.toggle('hidden', state.activeTab !== 'leads');
+      document.getElementById('view-automate').classList.toggle('hidden', state.activeTab !== 'automate');
+      document.getElementById('btnClearSearch').classList.toggle('hidden', !state.search.trim());
+
+      populateAreaFilter();
+      renderTutors();
+      renderAllClasses();
+      renderLeads();
+      renderPinState();
+      lucide.createIcons();
+    }
+
+    // --- RAPID WHATSAPP QUEUE ---
+    function openQueue(type, items) {
+      const valid = items.filter(x => (x.phone || '').replace(/\D/g, '').length >= 10);
+      if (!valid.length) return showToast('No contacts with valid phone numbers in current view');
+      state.queue = { open: true, type, items: valid, index: 0 };
+      document.getElementById('queueModal').classList.remove('hidden');
+      renderQueueStep();
+    }
+
+    function renderQueueStep() {
+      const q = state.queue;
+      if (q.index >= q.items.length) {
+        document.getElementById('queueModal').classList.add('hidden');
+        showToast('Finished Rapid WhatsApp Queue!');
+        return;
+      }
+      const item = q.items[q.index];
+      document.getElementById('queueTitle').textContent = q.type === 'tutors' ? 'Rapid WhatsApp Queue — Tutors' : 'Rapid WhatsApp Queue — Parent Leads';
+      document.getElementById('queueProgress').textContent = `Contact ${q.index + 1} of ${q.items.length}`;
+      document.getElementById('queuePersonName').textContent = `${item.name} (${item.phone})`;
+      document.getElementById('queuePersonMeta').textContent = q.type === 'tutors'
+        ? `${item.vkCode} · ${(item.subjects || []).join(', ')} · ${item.area} · ${item.mode}`
+        : `${item.subject} · ${item.area} · ${item.classes || ''}`;
+
+      document.getElementById('queueMessageInput').value = q.type === 'tutors'
+        ? `Hi ${item.name} (${item.vkCode}), we have a ${(item.subjects || [])[0] || ''} ${item.mode} tuition requirement near ${item.area}. Are you available?`
+        : `Hello ${item.name}, regarding your ${item.subject} ${item.mode} tuition enquiry in ${item.area}, we have verified tutors ready for a demo class.`;
+    }
+
+    // --- UTILITIES ---
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(successMsg); } catch (e) { showToast('Could not copy automatically.'); }
+      document.body.removeChild(ta);
+    }
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function openImportModal(tabName) {
+      state.importTab = tabName || 'bulk';
+      document.getElementById('importModal').classList.remove('hidden');
+      document.querySelectorAll('.import-tab').forEach(btn => {
+        const active = btn.dataset.importTab === state.importTab;
+        btn.className = 'import-tab px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer ' +
+          (active ? 'plum-bg text-white' : 'bg-[#F7EBF0] text-[#5B1438] hover:bg-[#EEDCE4]');
+      });
+      ['bulk', 'indeed', 'jd', 'manual'].forEach(t => {
+        document.getElementById('import-pane-' + t).classList.toggle('hidden', state.importTab !== t);
+      });
+    }
+
+    function closeImportModal() { document.getElementById('importModal').classList.add('hidden'); }
+
+    const APPS_SCRIPT_CODE = `function extractTutorEmailsToSheet() {
+  var query = 'subject:("Tutor" OR "Form" OR "Justdial" OR "Indeed") newer_than:365d';
+  var threads = GmailApp.search(query, 0, 200);
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(['Date', 'Source', 'Name', 'Phone', 'Subjects', 'Area', 'Mode', 'Snippet']);
+  }
+  threads.forEach(function(thread) {
+    var msg = thread.getMessages()[0];
+    var body = msg.getPlainBody() || '';
+    var subj = msg.getSubject() || '';
+    var phoneMatch = body.match(/(?:\\+91[\\s-]?)?([6-9]\\d{9})\\b/);
+    var nameMatch = body.match(/(?:Name|Caller|Candidate)\\s*[:\\-]\\s*([^\\n]+)/i);
+    var areaMatch = body.match(/(?:Area|Location|Locality|City)\\s*[:\\-]\\s*([^\\n]+)/i);
+    var subjMatch = body.match(/(?:Subject|Subjects|Requirement)\\s*[:\\-]\\s*([^\\n]+)/i);
+    var mode = /online/i.test(body) && /home/i.test(body) ? 'Both' : (/online/i.test(body) ? 'Online' : 'Home');
+    var source = /justdial/i.test(subj + body) ? 'Justdial' : (/indeed/i.test(subj + body) ? 'Indeed' : 'Mail Form');
+    sheet.appendRow([
+      msg.getDate(), source,
+      nameMatch ? nameMatch[1].trim() : msg.getFrom(),
+      phoneMatch ? phoneMatch[1] : '',
+      subjMatch ? subjMatch[1].trim() : '',
+      areaMatch ? areaMatch[1].trim() : '',
+      mode, body.replace(/\\s+/g, ' ').slice(0, 150)
+    ]);
+  });
+}`;
+
+    // --- EVENT LISTENERS ---
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => { state.activeTab = btn.dataset.tab; renderAll(); });
+    });
+
+    document.getElementById('tutorSearchInput').addEventListener('input', e => { state.search = e.target.value; renderAll(); });
+    document.getElementById('classSearchInput').addEventListener('input', e => { state.classSearch = e.target.value; renderAllClasses(); });
+    document.getElementById('btnClearSearch').addEventListener('click', () => {
+      state.search = ''; document.getElementById('tutorSearchInput').value = ''; renderAll();
+    });
+
+    document.querySelectorAll('.quick-search-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.search = btn.dataset.quickSearch;
+        document.getElementById('tutorSearchInput').value = state.search;
+        ['filterMode', 'filterBoard', 'filterGender', 'filterSource', 'filterArea', 'filterStatus'].forEach(id => {
+          state[id] = 'all'; document.getElementById(id).value = 'all';
+        });
+        renderAll();
+      });
+    });
+
+    ['filterMode', 'filterBoard', 'filterGender', 'filterSource', 'filterArea', 'filterStatus'].forEach(id => {
+      document.getElementById(id).addEventListener('change', e => { state[id] = e.target.value; renderAll(); });
+    });
+    document.getElementById('filterVerifiedOnly').addEventListener('change', e => { state.filterVerifiedOnly = e.target.checked; renderAll(); });
+    document.getElementById('filterHasClassesOnly').addEventListener('change', e => { state.filterHasClassesOnly = e.target.checked; renderAll(); });
+    document.getElementById('filterHideFlagged').addEventListener('change', e => { state.filterHideFlagged = e.target.checked; renderAll(); });
+    document.getElementById('leadSearchInput').addEventListener('input', e => { state.leadSearch = e.target.value; renderLeads(); });
+    document.getElementById('btnClearActiveLead').addEventListener('click', () => { state.activeLeadId = null; renderTutors(); });
+
+    // Shortlist actions
+    document.getElementById('btnCopyShortlist').addEventListener('click', () => {
+      const selected = state.tutors.filter(t => state.selectedTutorIds.includes(t.id));
+      if (!selected.length) return;
+      const text = selected.map((t, idx) => `Option ${idx + 1}:\n${buildParentProfileText(t)}`).join('\n\n');
+      copyText(text, `Copied ${selected.length} parent-safe profile(s)!`);
+    });
+
+    document.getElementById('btnSendShortlistToLead').addEventListener('click', () => {
+      const lead = state.leads.find(l => l.id === state.activeLeadId);
+      const selected = state.tutors.filter(t => state.selectedTutorIds.includes(t.id));
+      if (!lead || !selected.length) return;
+      const phone = (lead.phone || '').replace(/\D/g, '');
+      const text = `Hello ${lead.name}, here are verified tutor options for ${lead.subject} in ${lead.area}:\n\n` +
+        selected.map((t, idx) => `Option ${idx + 1}:\n${buildParentProfileText(t)}`).join('\n\n');
+      window.open(`https://wa.me/91${phone.slice(-10)}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    });
+
+    // Tutors List Delegation
+    document.getElementById('tutorsList').addEventListener('change', e => {
+      const statusId = e.target.getAttribute('data-tutor-status');
+      if (statusId) {
+        const t = state.tutors.find(x => x.id === statusId);
+        if (t) { t.status = e.target.value; saveState(); renderTutors(); showToast(`Updated ${t.name} to ${t.status}`); }
+        return;
+      }
+      const selId = e.target.getAttribute('data-select-tutor');
+      if (selId) {
+        if (e.target.checked) { if (!state.selectedTutorIds.includes(selId)) state.selectedTutorIds.push(selId); }
+        else { state.selectedTutorIds = state.selectedTutorIds.filter(id => id !== selId); }
+        renderTutors();
+      }
+    });
+
+    document.getElementById('tutorsList').addEventListener('click', e => {
+      const toggleBtn = e.target.closest('[data-toggle-classes]');
+      if (toggleBtn) {
+        const tid = toggleBtn.getAttribute('data-toggle-classes');
+        state.expandedTutorClasses[tid] = !state.expandedTutorClasses[tid];
+        renderTutors();
+        return;
+      }
+      const assignBtn = e.target.closest('[data-open-assign]');
+      if (assignBtn) {
+        const t = state.tutors.find(x => x.id === assignBtn.getAttribute('data-open-assign'));
+        if (!t) return;
+        document.getElementById('acTutorId').value = t.id;
+        document.getElementById('acTutorSubtitle').textContent = `${t.vkCode} · ${t.name} (${t.area})`;
+        document.getElementById('acClassCode').value = generateVKCode(t.vkCode + Date.now());
+        document.getElementById('acSubject').value = (t.subjects || [])[0] || '';
+        document.getElementById('acMode').value = t.mode === 'Online' ? 'Online' : 'Home';
+        document.getElementById('acStudent').value = '';
+        document.getElementById('acBoard').value = '';
+        document.getElementById('acSchedule').value = '';
+        document.getElementById('acParentPhone').value = '';
+        document.getElementById('assignClassModal').classList.remove('hidden');
+        return;
+      }
+      const remCls = e.target.closest('[data-remove-class]');
+      if (remCls) {
+        const [tid, cid] = remCls.getAttribute('data-remove-class').split('|');
+        const t = state.tutors.find(x => x.id === tid);
+        if (t) {
+          t.assignedClasses = (t.assignedClasses || []).filter(c => c.id !== cid);
+          saveState(); renderAll(); showToast('Class removed from tutor');
+        }
+        return;
+      }
+      const copyBtn = e.target.closest('[data-copy-parent]');
+      if (copyBtn) {
+        const t = state.tutors.find(x => x.id === copyBtn.getAttribute('data-copy-parent'));
+        if (t) copyText(buildParentProfileText(t), `Copied parent profile for ${maskNameForParent(t.name)}`);
+        return;
+      }
+      const contactLink = e.target.closest('[data-contact-tutor]');
+      if (contactLink) {
+        const t = state.tutors.find(x => x.id === contactLink.getAttribute('data-contact-tutor'));
+        if (t) { t.lastContacted = TODAY_STR; saveState(); setTimeout(renderTutors, 300); }
+        return;
+      }
+      const editBtn = e.target.closest('[data-edit-tutor]');
+      if (editBtn) {
+        const t = state.tutors.find(x => x.id === editBtn.getAttribute('data-edit-tutor'));
+        if (!t) return;
+        document.getElementById('etId').value = t.id;
+        document.getElementById('etName').value = t.name || '';
+        document.getElementById('etPhone').value = t.phone || '';
+        document.getElementById('etCode').value = t.vkCode || '';
+        document.getElementById('etQual').value = t.qualification || '';
+        document.getElementById('etExp').value = t.experience || '';
+        document.getElementById('etSubjects').value = (t.subjects || []).join(', ');
+        document.getElementById('etClasses').value = t.classes || '';
+        document.getElementById('etArea').value = t.area || '';
+        document.getElementById('etNearby').value = t.nearby || '';
+        document.getElementById('etGender').value = t.gender || 'Female';
+        document.getElementById('etMode').value = t.mode || 'Home';
+        document.getElementById('etFee').value = t.fee || '';
+        document.getElementById('etTiming').value = t.timing || '';
+        document.getElementById('etNotes').value = t.notes || '';
+        document.getElementById('etVehicle').checked = Boolean(t.vehicle);
+        document.getElementById('etVerified').checked = Boolean(t.verified);
+        document.getElementById('etFlagged').checked = Boolean(t.doNotAssign);
+        document.getElementById('editTutorModal').classList.remove('hidden');
+        return;
+      }
+      const delBtn = e.target.closest('[data-delete-tutor]');
+      if (delBtn) {
+        const id = delBtn.getAttribute('data-delete-tutor');
+        state.tutors = state.tutors.filter(t => t.id !== id);
+        state.selectedTutorIds = state.selectedTutorIds.filter(x => x !== id);
+        saveState(); renderAll(); showToast('Tutor removed');
+      }
+    });
+
+    // Global All Classes remove handler
+    document.getElementById('allClassesList').addEventListener('click', e => {
+      const btn = e.target.closest('[data-remove-class-global]');
+      if (!btn) return;
+      const [tid, cid] = btn.getAttribute('data-remove-class-global').split('|');
+      const t = state.tutors.find(x => x.id === tid);
+      if (t) {
+        t.assignedClasses = (t.assignedClasses || []).filter(c => c.id !== cid);
+        saveState(); renderAll(); showToast('Class removed');
+      }
+    });
+
+    // Assign Class Form Submit
+    document.getElementById('assignClassForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const tid = document.getElementById('acTutorId').value;
+      const t = state.tutors.find(x => x.id === tid);
+      if (!t) return;
+      const student = document.getElementById('acStudent').value.trim();
+      const cls = {
+        id: 'c_' + Date.now(),
+        classCode: normalizeCode(document.getElementById('acClassCode').value, student + Date.now()),
+        student,
+        subject: document.getElementById('acSubject').value.trim(),
+        board: document.getElementById('acBoard').value.trim() || 'General',
+        mode: document.getElementById('acMode').value,
+        schedule: document.getElementById('acSchedule').value.trim() || t.area,
+        status: document.getElementById('acStatus').value,
+        parentPhone: document.getElementById('acParentPhone').value.trim()
+      };
+      t.assignedClasses = t.assignedClasses || [];
+      t.assignedClasses.unshift(cls);
+      t.status = 'Placed';
+      state.expandedTutorClasses[tid] = true;
+      saveState();
+      document.getElementById('assignClassModal').classList.add('hidden');
+      renderAll();
+      showToast(`Assigned ${cls.classCode} to ${t.name} (${t.vkCode})`);
+    });
+    ['btnCloseAssignClass', 'btnCancelAssignClass'].forEach(id => {
+      document.getElementById(id).addEventListener('click', () => document.getElementById('assignClassModal').classList.add('hidden'));
+    });
+
+    // Save Edited Tutor
+    document.getElementById('editTutorForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const t = state.tutors.find(x => x.id === document.getElementById('etId').value);
+      if (!t) return;
+      t.name = document.getElementById('etName').value.trim();
+      t.phone = document.getElementById('etPhone').value.trim();
+      t.vkCode = normalizeCode(document.getElementById('etCode').value, t.phone || t.name);
+      t.qualification = document.getElementById('etQual').value.trim();
+      t.experience = document.getElementById('etExp').value.trim();
+      t.subjects = document.getElementById('etSubjects').value.split(',').map(s => s.trim()).filter(Boolean);
+      t.classes = document.getElementById('etClasses').value.trim();
+      t.area = document.getElementById('etArea').value.trim();
+      t.nearby = document.getElementById('etNearby').value.trim();
+      t.gender = document.getElementById('etGender').value;
+      t.mode = document.getElementById('etMode').value;
+      t.fee = document.getElementById('etFee').value.trim();
+      t.timing = document.getElementById('etTiming').value.trim();
+      t.notes = document.getElementById('etNotes').value.trim();
+      t.vehicle = document.getElementById('etVehicle').checked;
+      t.verified = document.getElementById('etVerified').checked;
+      t.doNotAssign = document.getElementById('etFlagged').checked;
+      saveState(); document.getElementById('editTutorModal').classList.add('hidden'); renderAll();
+      showToast(`Updated ${t.name} (${t.vkCode})`);
+    });
+    ['btnCloseEditTutor', 'btnCancelEditTutor'].forEach(id => {
+      document.getElementById(id).addEventListener('click', () => document.getElementById('editTutorModal').classList.add('hidden'));
+    });
+
+    // Leads List Delegation
+    document.getElementById('leadsList').addEventListener('change', e => {
+      const id = e.target.getAttribute('data-lead-status');
+      if (id) {
+        const l = state.leads.find(x => x.id === id);
+        if (l) { l.status = e.target.value; saveState(); renderLeads(); showToast(`Lead status: ${l.status}`); }
+      }
+    });
+
+    document.getElementById('leadsList').addEventListener('click', e => {
+      const matchBtn = e.target.closest('[data-match-lead]');
+      if (matchBtn) {
+        const lead = state.leads.find(l => l.id === matchBtn.getAttribute('data-match-lead'));
+        if (lead) {
+          state.activeLeadId = lead.id;
+          state.activeTab = 'tutors';
+          state.search = `${lead.subject.split(',')[0]} ${lead.area} ${lead.mode}`.trim();
+          document.getElementById('tutorSearchInput').value = state.search;
+          renderAll();
+          showToast(`Showing matching tutors for ${lead.name}`);
+        }
+        return;
+      }
+      const contactLink = e.target.closest('[data-contact-lead]');
+      if (contactLink) {
+        const l = state.leads.find(x => x.id === contactLink.getAttribute('data-contact-lead'));
+        if (l) { l.lastContacted = TODAY_STR; saveState(); setTimeout(renderLeads, 300); }
+        return;
+      }
+      const editBtn = e.target.closest('[data-edit-lead]');
+      if (editBtn) {
+        const l = state.leads.find(x => x.id === editBtn.getAttribute('data-edit-lead'));
+        if (!l) return;
+        document.getElementById('elId').value = l.id;
+        document.getElementById('elName').value = l.name || '';
+        document.getElementById('elPhone').value = l.phone || '';
+        document.getElementById('elSubject').value = l.subject || '';
+        document.getElementById('elArea').value = l.area || '';
+        document.getElementById('elClasses').value = l.classes || '';
+        document.getElementById('elMode').value = l.mode || 'Home';
+        document.getElementById('elFollowUp').value = l.followUpDate || '';
+        document.getElementById('elStatus').value = l.status || 'New';
+        document.getElementById('elNotes').value = l.notes || '';
+        document.getElementById('editLeadModal').classList.remove('hidden');
+        return;
+      }
+      const delBtn = e.target.closest('[data-delete-lead]');
+      if (delBtn) {
+        const id = delBtn.getAttribute('data-delete-lead');
+        state.leads = state.leads.filter(l => l.id !== id);
+        if (state.activeLeadId === id) state.activeLeadId = null;
+        saveState(); renderAll(); showToast('Lead removed');
+      }
+    });
+
+    document.getElementById('editLeadForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const l = state.leads.find(x => x.id === document.getElementById('elId').value);
+      if (!l) return;
+      l.name = document.getElementById('elName').value.trim();
+      l.phone = document.getElementById('elPhone').value.trim();
+      l.subject = document.getElementById('elSubject').value.trim();
+      l.area = document.getElementById('elArea').value.trim();
+      l.classes = document.getElementById('elClasses').value.trim();
+      l.mode = document.getElementById('elMode').value;
+      l.followUpDate = document.getElementById('elFollowUp').value;
+      l.status = document.getElementById('elStatus').value;
+      l.notes = document.getElementById('elNotes').value.trim();
+      saveState(); document.getElementById('editLeadModal').classList.add('hidden'); renderAll();
+      showToast(`Updated lead ${l.name}`);
+    });
+    ['btnCloseEditLead', 'btnCancelEditLead'].forEach(id => {
+      document.getElementById(id).addEventListener('click', () => document.getElementById('editLeadModal').classList.add('hidden'));
+    });
+
+    // Rapid WhatsApp Queue triggers
+    document.getElementById('btnOpenTutorQueue').addEventListener('click', () => openQueue('tutors', getFilteredTutors().filtered));
+    document.getElementById('btnOpenLeadQueue').addEventListener('click', () => openQueue('leads', state.leads));
+    document.getElementById('btnCloseQueue').addEventListener('click', () => document.getElementById('queueModal').classList.add('hidden'));
+    document.getElementById('btnQueueSkip').addEventListener('click', () => { state.queue.index++; renderQueueStep(); });
+    document.getElementById('btnQueueSendNext').addEventListener('click', () => {
+      const item = state.queue.items[state.queue.index];
+      const msg = document.getElementById('queueMessageInput').value;
+      const phone = (item.phone || '').replace(/\D/g, '');
+      item.lastContacted = TODAY_STR;
+      saveState();
+      window.open(`https://wa.me/91${phone.slice(-10)}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      state.queue.index++;
+      renderAll();
+      renderQueueStep();
+    });
+
+    // Import Modal triggers
+    document.getElementById('btnOpenImport').addEventListener('click', () => openImportModal('bulk'));
+    document.getElementById('btnOpenJdImport').addEventListener('click', () => openImportModal('jd'));
+    document.getElementById('btnOpenIndeedTab').addEventListener('click', () => openImportModal('indeed'));
+    document.getElementById('btnOpenJdFromGuide').addEventListener('click', () => openImportModal('jd'));
+    document.getElementById('btnCloseModal').addEventListener('click', closeImportModal);
+    document.getElementById('importModal').addEventListener('click', e => { if (e.target.id === 'importModal') closeImportModal(); });
+    document.querySelectorAll('.import-tab').forEach(btn => {
+      btn.addEventListener('click', () => openImportModal(btn.dataset.importTab));
+    });
+
+    document.getElementById('btnParseMail').addEventListener('click', () => {
+      const text = document.getElementById('bulkMailInput').value.trim();
+      if (!text) return showToast('Paste at least one form email first');
+      const { added, skipped } = parseBulkBlocks(text, 'Mail Form', 'tutor');
+      saveState(); document.getElementById('bulkMailInput').value = ''; closeImportModal();
+      state.activeTab = 'tutors'; renderAll();
+      showToast(`Added ${added} tutor(s)${skipped ? `, skipped ${skipped} duplicate(s)` : ''}`);
+    });
+
+    document.getElementById('inputMailCsv').addEventListener('change', e => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const { added, skipped } = parseCsvText(reader.result, 'Mail Form');
+        saveState(); closeImportModal(); state.activeTab = 'tutors'; renderAll();
+        showToast(`Imported ${added} tutor(s) from CSV${skipped ? ` (${skipped} duplicates skipped)` : ''}`);
+      };
+      reader.readAsText(file); e.target.value = '';
+    });
+
+    document.getElementById('btnParseIndeed').addEventListener('click', () => {
+      const text = document.getElementById('bulkIndeedInput').value.trim();
+      if (!text) return showToast('Paste Indeed candidate text first');
+      const { added, skipped } = parseBulkBlocks(text, 'Indeed', 'tutor');
+      saveState(); document.getElementById('bulkIndeedInput').value = ''; closeImportModal();
+      state.activeTab = 'tutors'; renderAll();
+      showToast(`Added ${added} Indeed tutor(s)${skipped ? `, skipped ${skipped} duplicate(s)` : ''}`);
+    });
+
+    document.getElementById('inputIndeedCsv').addEventListener('change', e => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const { added, skipped } = parseCsvText(reader.result, 'Indeed');
+        saveState(); closeImportModal(); state.activeTab = 'tutors'; renderAll();
+        showToast(`Imported ${added} Indeed candidate(s)${skipped ? ` (${skipped} duplicates skipped)` : ''}`);
+      };
+      reader.readAsText(file); e.target.value = '';
+    });
+
+    document.getElementById('btnParseJd').addEventListener('click', () => {
+      const text = document.getElementById('bulkJdInput').value.trim();
+      if (!text) return showToast('Paste Justdial lead text first');
+      const recType = document.querySelector('input[name="jdRecordType"]:checked').value;
+      const { added, skipped } = parseBulkBlocks(text, 'Justdial', recType);
+      saveState(); document.getElementById('bulkJdInput').value = ''; closeImportModal();
+      state.activeTab = recType === 'lead' ? 'leads' : 'tutors'; renderAll();
+      showToast(`Extracted ${added} JD ${recType}(s)${skipped ? `, skipped ${skipped} duplicate(s)` : ''}`);
+    });
+
+    document.getElementById('import-pane-manual').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('mName').value.trim();
+      const phone = document.getElementById('mPhone').value.trim();
+      state.tutors.unshift({
+        id: 't_' + Date.now(),
+        vkCode: normalizeCode(document.getElementById('mCode').value, phone || name),
+        name, phone,
+        qualification: document.getElementById('mQual').value.trim() || 'Graduate',
+        experience: document.getElementById('mExp').value.trim() || '1+ Year',
+        subjects: document.getElementById('mSubjects').value.split(',').map(s => s.trim()).filter(Boolean),
+        classes: document.getElementById('mClasses').value.trim() || 'All Classes',
+        area: document.getElementById('mArea').value.trim(),
+        nearby: document.getElementById('mNearby').value.trim(),
+        gender: document.getElementById('mGender').value,
+        mode: document.getElementById('mMode').value,
+        fee: document.getElementById('mFee').value.trim(),
+        timing: document.getElementById('mTiming').value.trim(),
+        source: document.getElementById('mSource').value,
+        notes: document.getElementById('mNotes').value.trim(),
+        vehicle: document.getElementById('mVehicle').checked,
+        verified: document.getElementById('mVerified').checked,
+        doNotAssign: false, status: 'Available', lastContacted: '', assignedClasses: [], isSample: false
+      });
+      saveState(); e.target.reset(); closeImportModal(); state.activeTab = 'tutors'; renderAll();
+      showToast('Tutor saved');
+    });
+
+    // Export CSV
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      if (state.activeTab === 'leads') {
+        const rows = [['Name', 'Phone', 'Subject', 'Area', 'Mode', 'Classes', 'Source', 'Status', 'FollowUpDate', 'Notes']];
+        state.leads.forEach(l => rows.push([l.name, l.phone, l.subject, l.area, l.mode, l.classes, l.source, l.status, l.followUpDate, l.notes]));
+        downloadFile(rows.map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'justdial_leads_export.csv', 'text/csv');
+        showToast(`Exported ${state.leads.length} leads to CSV`);
+      } else if (state.activeTab === 'classes') {
+        const rows = [['ClassCode', 'Student', 'Subject', 'Board', 'Mode', 'Schedule', 'Status', 'TutorCode', 'TutorName', 'TutorPhone']];
+        state.tutors.forEach(t => (t.assignedClasses || []).forEach(c => {
+          rows.push([c.classCode, c.student, c.subject, c.board, c.mode, c.schedule, c.status, t.vkCode, t.name, t.phone]);
+        }));
+        downloadFile(rows.map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'assigned_classes_export.csv', 'text/csv');
+        showToast('Exported assigned classes to CSV');
+      } else {
+        const { filtered } = getFilteredTutors();
+        const rows = [['VKCode', 'Name', 'Phone', 'Gender', 'Qualification', 'Experience', 'Subjects', 'Area', 'Nearby', 'Mode', 'Classes', 'AssignedClassesCount', 'Fee', 'Source', 'Status', 'Verified']];
+        filtered.forEach(t => rows.push([t.vkCode, t.name, t.phone, t.gender, t.qualification, t.experience, (t.subjects || []).join('; '), t.area, t.nearby, t.mode, t.classes, (t.assignedClasses || []).length, t.fee, t.source, t.status, t.verified ? 'Yes' : 'No']));
+        downloadFile(rows.map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'tutors_export.csv', 'text/csv');
+        showToast(`Exported ${filtered.length} tutors to CSV`);
+      }
+    });
+
+    document.getElementById('btnCopyWaList').addEventListener('click', () => {
+      const { filtered } = getFilteredTutors();
+      if (!filtered.length) return showToast('No tutors to copy');
+      const text = filtered.map((t, i) => `${i + 1}. [${t.vkCode}] ${t.name} (${t.phone}) — ${(t.subjects || []).join(', ')} | ${t.area} | ${t.mode} | Classes: ${(t.assignedClasses || []).length}`).join('\n');
+      copyText(text, `Copied ${filtered.length} tutor(s) to clipboard`);
+    });
+
+    document.getElementById('btnCopyAppsScript').addEventListener('click', () => copyText(APPS_SCRIPT_CODE, 'Copied Gmail → Google Sheet Apps Script!'));
+
+    // PIN Lock handlers
+    document.getElementById('btnSavePin').addEventListener('click', () => {
+      const val = document.getElementById('inputNewPin').value.trim();
+      if (!/^\d{4}$/.test(val)) return showToast('Enter a valid 4-digit PIN');
+      state.pin = val; saveState(); document.getElementById('inputNewPin').value = ''; renderPinState(); showToast('4-digit PIN enabled');
+    });
+    document.getElementById('btnDisablePin').addEventListener('click', () => {
+      state.pin = ''; state.isLocked = false; saveState(); renderPinState(); showToast('PIN lock removed');
+    });
+    document.getElementById('btnLockNow').addEventListener('click', () => {
+      state.isLocked = true; document.getElementById('pinUnlockInput').value = ''; document.getElementById('pinErrorMsg').classList.add('hidden'); renderPinState();
+    });
+    document.getElementById('btnUnlockApp').addEventListener('click', () => {
+      if (document.getElementById('pinUnlockInput').value === state.pin) { state.isLocked = false; renderPinState(); }
+      else { document.getElementById('pinErrorMsg').classList.remove('hidden'); }
+    });
+
+    // JSON Backup & Restore
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      downloadFile(JSON.stringify({ tutors: state.tutors, leads: state.leads }, null, 2), 'tutor_lead_hub_backup.json', 'application/json');
+      showToast('Downloaded JSON backup');
+    });
+    document.getElementById('inputVkBackupJson').addEventListener('change', e => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          const vkClasses = Array.isArray(data.classes) ? data.classes : [];
+          if (!vkClasses.length) return showToast('No classes found in VidyaKalvi backup JSON');
+          let linkedClasses = 0, addedTutors = 0;
+          vkClasses.forEach(vc => {
+            const tCode = '#' + getVk5Code(vc.teacher_id);
+            const cCode = '#' + getVk5Code(vc.id);
+            let tutor = state.tutors.find(t => t.vkCode === tCode || (vc.teacher_id && t.vkProfileId === vc.teacher_id));
+            if (!tutor) {
+              tutor = {
+                id: 't_vk_' + (vc.teacher_id || Date.now() + '_' + Math.random().toString(36).slice(2, 5)),
+                vkProfileId: vc.teacher_id || '',
+                vkCode: tCode,
+                name: 'VidyaKalvi Tutor ' + tCode,
+                phone: '',
+                gender: 'Female',
+                qualification: 'VidyaKalvi Tutor',
+                experience: '',
+                subjects: [vc.subject || 'General'],
+                area: 'Chennai',
+                nearby: '',
+                mode: vc.delivery_mode === 'home' ? 'Home' : 'Online',
+                classes: vc.grade || 'All Classes',
+                fee: vc.hourly_rate ? '₹' + vc.hourly_rate + '/hr' : '',
+                timing: vc.schedule_text || '',
+                vehicle: false, verified: true, doNotAssign: false,
+                source: 'Manual', status: 'Placed', lastContacted: '', notes: 'Imported from VidyaKalvi Class Tracker',
+                assignedClasses: [], isSample: false
+              };
+              state.tutors.unshift(tutor);
+              addedTutors++;
+            }
+            tutor.assignedClasses = tutor.assignedClasses || [];
+            if (!tutor.assignedClasses.some(c => c.classCode === cCode)) {
+              tutor.assignedClasses.unshift({
+                id: 'c_vk_' + vc.id,
+                vkClassId: vc.id,
+                classCode: cCode,
+                student: vc.title || 'Student',
+                subject: vc.subject || 'General',
+                board: vc.grade || '',
+                mode: vc.delivery_mode === 'home' ? 'Home' : 'Online',
+                schedule: vc.schedule_text || (vc.delivery_mode === 'home' ? 'Home Tuition' : 'Online'),
+                status: 'Active',
+                parentPhone: vc.parent_phone || ''
+              });
+              linkedClasses++;
+            }
+          });
+          saveState();
+          state.activeTab = 'classes';
+          renderAll();
+          showToast(`Synced ${linkedClasses} VidyaKalvi class(es) & ${addedTutors} tutor(s) with exact #codes!`);
+        } catch (err) {
+          showToast('Invalid VidyaKalvi backup JSON file');
+        }
+      };
+      reader.readAsText(file); e.target.value = '';
+    });
+
+    document.getElementById('inputRestoreJson').addEventListener('change', e => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data.tutors)) state.tutors = data.tutors;
+          if (Array.isArray(data.leads)) state.leads = data.leads;
+          saveState(); renderAll(); showToast('Backup restored successfully');
+        } catch (err) { showToast('Invalid JSON backup file'); }
+      };
+      reader.readAsText(file); e.target.value = '';
+    });
+
+    document.getElementById('btnClearSamples').addEventListener('click', () => {
+      state.tutors = state.tutors.filter(t => !t.isSample);
+      state.leads = state.leads.filter(l => !l.isSample);
+      state.selectedTutorIds = [];
+      saveState(); renderAll(); showToast('Cleared sample data');
+    });
+    document.getElementById('btnLoadSamples').addEventListener('click', () => {
+      state.tutors = JSON.parse(JSON.stringify(SAMPLE_TUTORS));
+      state.leads = JSON.parse(JSON.stringify(SAMPLE_LEADS));
+      saveState(); renderAll(); showToast('Loaded sample data');
+    });
+
+    loadState();
+    renderAll();
+
+    // === PWA INSTALL & SERVICE WORKER ===
+    let deferredInstallPrompt = null;
+    const btnInstallPwa = document.getElementById('btnInstallPwa');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (btnInstallPwa) btnInstallPwa.classList.remove('hidden');
+    });
+    if (btnInstallPwa) {
+      btnInstallPwa.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') showToast('Installing Tutor & Lead Hub...');
+        deferredInstallPrompt = null;
+        btnInstallPwa.classList.add('hidden');
+      });
+    }
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      if (btnInstallPwa) btnInstallPwa.classList.add('hidden');
+      showToast('Tutor & Lead Hub installed!');
+    });
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // === VIDYAKALVI DEDICATED SUPABASE TABLES SYNC ===
+    const VK_SUPABASE_URL = 'https://lxjptzlqxlgsscluaekd.supabase.co';
+    const VK_SUPABASE_KEY = 'sb_publishable_s-2yzaUVEz2F76VIFmVCrA_1h3RahUo';
+    const sbClient = (window.supabase && window.supabase.createClient)
+      ? window.supabase.createClient(VK_SUPABASE_URL, VK_SUPABASE_KEY)
+      : null;
+
+    let cloudUser = null;
+    let cloudPushTimer = null;
+    let isPullingCloud = false;
+    let knownRemoteTutorIds = new Set();
+    let knownRemoteLeadIds = new Set();
+
+    const cloudModal = document.getElementById('cloudSyncModal');
+    const cloudDot = document.getElementById('cloudStatusDot');
+    const cloudText = document.getElementById('cloudStatusText');
+    const cloudLoginForm = document.getElementById('cloudLoginForm');
+    const cloudSignedInBox = document.getElementById('cloudSignedInBox');
+    const cloudAuthError = document.getElementById('cloudAuthError');
+    const cloudUserEmailEl = document.getElementById('cloudUserEmail');
+    const cloudLastSyncedEl = document.getElementById('cloudLastSynced');
+    const cloudSyncMsgEl = document.getElementById('cloudSyncMsg');
+
+    function setCloudUiStatus(mode, label) {
+      if (!cloudDot || !cloudText) return;
+      cloudDot.className = 'w-2 h-2 rounded-full ' + (
+        mode === 'live' ? 'bg-emerald-500' :
+        mode === 'syncing' ? 'bg-sky-500 animate-pulse' :
+        mode === 'error' ? 'bg-rose-500' : 'bg-amber-400'
+      );
+      cloudText.textContent = label;
+    }
+
+    function updateCloudModalView() {
+      if (cloudUser) {
+        cloudLoginForm.classList.add('hidden');
+        cloudSignedInBox.classList.remove('hidden');
+        cloudUserEmailEl.textContent = cloudUser.email || 'VidyaKalvi Admin';
+        setCloudUiStatus('live', 'Synced');
+      } else {
+        cloudLoginForm.classList.remove('hidden');
+        cloudSignedInBox.classList.add('hidden');
+        setCloudUiStatus('offline', 'Cloud Sync');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function tutorToRow(t) {
+      return {
+        id: String(t.id),
+        vk_code: t.vkCode || '',
+        name: t.name || 'Unnamed Tutor',
+        phone: t.phone || '',
+        area: t.area || '',
+        mode: t.mode || '',
+        status: t.status || '',
+        source: t.source || '',
+        verified: !!t.verified,
+        do_not_assign: !!t.doNotAssign,
+        assigned_classes_count: Array.isArray(t.assignedClasses) ? t.assignedClasses.length : 0,
+        data: t,
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    function leadToRow(l) {
+      return {
+        id: String(l.id),
+        name: l.name || 'Unnamed Lead',
+        phone: l.phone || '',
+        subject: l.subject || '',
+        area: l.area || '',
+        mode: l.mode || '',
+        status: l.status || 'New',
+        follow_up_date: l.followUpDate || '',
+        source: l.source || 'Justdial',
+        data: l,
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    async function pullCloudState(silent = false) {
+      if (!sbClient || !cloudUser) return false;
+      isPullingCloud = true;
+      setCloudUiStatus('syncing', 'Syncing...');
+      try {
+        const [tRes, lRes] = await Promise.all([
+          sbClient.from('tutor_hub_tutors').select('id, data').order('updated_at', { ascending: false }),
+          sbClient.from('tutor_hub_leads').select('id, data').order('updated_at', { ascending: false })
+        ]);
+        if (tRes.error) throw tRes.error;
+        if (lRes.error) throw lRes.error;
+
+        const remoteTutors = (tRes.data || []).map(r => r.data).filter(Boolean);
+        const remoteLeads = (lRes.data || []).map(r => r.data).filter(Boolean);
+
+        knownRemoteTutorIds = new Set(remoteTutors.map(t => String(t.id)));
+        knownRemoteLeadIds = new Set(remoteLeads.map(l => String(l.id)));
+
+        if (remoteTutors.length > 0 || remoteLeads.length > 0) {
+          state.tutors = remoteTutors;
+          state.leads = remoteLeads;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            tutors: state.tutors,
+            leads: state.leads,
+            pin: state.pin || ''
+          }));
+          renderAll();
+          const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          if (cloudLastSyncedEl) cloudLastSyncedEl.textContent = `Synced ${remoteTutors.length} tutors & ${remoteLeads.length} leads at ${ts}`;
+          if (!silent) showToast(`Synced ${remoteTutors.length} tutors & ${remoteLeads.length} leads`);
+        } else {
+          // First-time empty tables: push local data up
+          isPullingCloud = false;
+          await pushCloudState(true);
+        }
+        setCloudUiStatus('live', 'Synced');
+        return true;
+      } catch (err) {
+        setCloudUiStatus('error', 'Setup SQL');
+        if (!silent && cloudSyncMsgEl) {
+          cloudSyncMsgEl.textContent = 'Sync error: ' + (err.message || err) + ' (Make sure you ran supabase_setup.sql in Supabase SQL Editor.)';
+          cloudSyncMsgEl.classList.remove('hidden');
+        }
+        return false;
+      } finally {
+        isPullingCloud = false;
+      }
+    }
+
+    async function pushCloudState(silent = false) {
+      if (!sbClient || !cloudUser || isPullingCloud) return false;
+      setCloudUiStatus('syncing', 'Saving...');
+      try {
+        const currentTutorIds = new Set(state.tutors.map(t => String(t.id)));
+        const currentLeadIds = new Set(state.leads.map(l => String(l.id)));
+
+        const deletedTutorIds = [...knownRemoteTutorIds].filter(id => !currentTutorIds.has(id));
+        const deletedLeadIds = [...knownRemoteLeadIds].filter(id => !currentLeadIds.has(id));
+
+        if (state.tutors.length > 0) {
+          const { error } = await sbClient.from('tutor_hub_tutors').upsert(state.tutors.map(tutorToRow), { onConflict: 'id' });
+          if (error) throw error;
+        }
+        if (state.leads.length > 0) {
+          const { error } = await sbClient.from('tutor_hub_leads').upsert(state.leads.map(leadToRow), { onConflict: 'id' });
+          if (error) throw error;
+        }
+        if (deletedTutorIds.length > 0) {
+          await sbClient.from('tutor_hub_tutors').delete().in('id', deletedTutorIds);
+        }
+        if (deletedLeadIds.length > 0) {
+          await sbClient.from('tutor_hub_leads').delete().in('id', deletedLeadIds);
+        }
+
+        knownRemoteTutorIds = currentTutorIds;
+        knownRemoteLeadIds = currentLeadIds;
+
+        const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        if (cloudLastSyncedEl) cloudLastSyncedEl.textContent = `Saved to Supabase at ${ts}`;
+        setCloudUiStatus('live', 'Synced');
+        if (!silent) showToast('Saved to Supabase');
+        return true;
+      } catch (err) {
+        setCloudUiStatus('error', 'Save Err');
+        if (!silent && cloudSyncMsgEl) {
+          cloudSyncMsgEl.textContent = 'Save error: ' + (err.message || err);
+          cloudSyncMsgEl.classList.remove('hidden');
+        }
+        return false;
+      }
+    }
+
+    function scheduleCloudPush() {
+      if (!cloudUser || isPullingCloud) return;
+      clearTimeout(cloudPushTimer);
+      cloudPushTimer = setTimeout(() => { pushCloudState(true); }, 1200);
+    }
+
+    async function pullLiveVidyaKalviClassesAndTutors() {
+      if (!sbClient || !cloudUser) return;
+      setCloudUiStatus('syncing', 'Pulling...');
+      try {
+        const [profRes, clsRes] = await Promise.all([
+          sbClient.from('profiles').select('id, full_name, email, phone, role'),
+          sbClient.from('classes').select('id, teacher_id, title, subject, grade, delivery_mode, schedule_text, hourly_rate, parent_phone')
+        ]);
+        if (profRes.error) throw profRes.error;
+        if (clsRes.error) throw clsRes.error;
+
+        const teachers = (profRes.data || []).filter(p => p.role === 'teacher' || p.role === 'admin');
+        const vkClasses = clsRes.data || [];
+        let addedTutors = 0, updatedTutors = 0, addedClasses = 0;
+
+        teachers.forEach(p => {
+          const vkCode = '#' + getVk5Code(p.id);
+          const cleanPhone = String(p.phone || '').replace(/\D/g, '').slice(-10);
+          let existing = state.tutors.find(t => t.vkCode === vkCode || (cleanPhone && String(t.phone || '').replace(/\D/g, '').slice(-10) === cleanPhone));
+          if (!existing && p.full_name) {
+            existing = state.tutors.find(t => (t.name || '').trim().toLowerCase() === p.full_name.trim().toLowerCase());
+          }
+          if (existing) {
+            if (existing.vkCode !== vkCode) { existing.vkCode = vkCode; updatedTutors++; }
+            if (!existing.phone && p.phone) existing.phone = p.phone;
+          } else if (p.role === 'teacher') {
+            state.tutors.unshift({
+              id: 'vk_' + p.id,
+              vkCode: vkCode,
+              name: p.full_name || p.email || ('Tutor ' + vkCode),
+              phone: p.phone || '',
+              gender: '',
+              qualification: '',
+              experience: '',
+              subjects: [],
+              area: 'Chennai',
+              nearby: '',
+              mode: 'Both',
+              classes: '',
+              fee: '',
+              timing: '',
+              vehicle: false,
+              verified: true,
+              doNotAssign: false,
+              source: 'VidyaKalvi App',
+              status: 'Active',
+              lastContacted: '',
+              notes: 'Synced live from VidyaKalvi Class Tracker',
+              assignedClasses: []
+            });
+            addedTutors++;
+          }
+        });
+
+        vkClasses.forEach(vc => {
+          const classCode = '#' + getVk5Code(vc.id);
+          const teacherCode = vc.teacher_id ? ('#' + getVk5Code(vc.teacher_id)) : '';
+          let tutor = state.tutors.find(t => t.vkCode === teacherCode);
+          if (!tutor && teacherCode) {
+            tutor = {
+              id: 'vk_' + vc.teacher_id,
+              vkCode: teacherCode,
+              name: 'VidyaKalvi Tutor ' + teacherCode,
+              phone: '', gender: '', qualification: '', experience: '',
+              subjects: vc.subject ? [vc.subject] : [],
+              area: 'Chennai', nearby: '', mode: vc.delivery_mode || 'Both',
+              classes: vc.grade || '', fee: '', timing: '', vehicle: false,
+              verified: true, doNotAssign: false, source: 'VidyaKalvi App',
+              status: 'Placed', lastContacted: '',
+              notes: 'Auto-linked from Class Tracker', assignedClasses: []
+            };
+            state.tutors.unshift(tutor);
+            addedTutors++;
+          }
+          if (!tutor) return;
+          if (!Array.isArray(tutor.assignedClasses)) tutor.assignedClasses = [];
+          const exists = tutor.assignedClasses.some(c => c.classCode === classCode);
+          if (!exists) {
+            tutor.assignedClasses.push({
+              id: 'vkc_' + vc.id,
+              classCode: classCode,
+              student: vc.title || 'Class ' + classCode,
+              subject: vc.subject || '',
+              board: vc.grade || '',
+              mode: vc.delivery_mode || 'Online',
+              schedule: vc.schedule_text || '',
+              fee: vc.hourly_rate ? ('₹' + vc.hourly_rate + '/hr') : '',
+              status: 'Active'
+            });
+            addedClasses++;
+          }
+        });
+
+        saveState();
+        renderAll();
+        await pushCloudState(true);
+        const msg = `Pulled live from Class Tracker: ${addedTutors} new tutors, ${updatedTutors} #codes linked, ${addedClasses} new classes.`;
+        if (cloudSyncMsgEl) {
+          cloudSyncMsgEl.textContent = msg;
+          cloudSyncMsgEl.classList.remove('hidden');
+        }
+        showToast(msg);
+      } catch (err) {
+        setCloudUiStatus('error', 'Pull Err');
+        if (cloudSyncMsgEl) {
+          cloudSyncMsgEl.textContent = 'Could not pull Class Tracker data: ' + (err.message || err);
+          cloudSyncMsgEl.classList.remove('hidden');
+        }
+      }
+    }
+
+    document.getElementById('btnCloudSyncOpen')?.addEventListener('click', () => {
+      cloudAuthError.classList.add('hidden');
+      cloudSyncMsgEl.classList.add('hidden');
+      updateCloudModalView();
+      cloudModal.classList.remove('hidden');
+    });
+    document.getElementById('btnCloseCloudModal')?.addEventListener('click', () => {
+      cloudModal.classList.add('hidden');
+    });
+    cloudModal?.addEventListener('click', (e) => {
+      if (e.target === cloudModal) cloudModal.classList.add('hidden');
+    });
+
+    cloudLoginForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!sbClient) {
+        cloudAuthError.textContent = 'Supabase library not loaded. Check internet connection.';
+        cloudAuthError.classList.remove('hidden');
+        return;
+      }
+      cloudAuthError.classList.add('hidden');
+      const btn = document.getElementById('btnCloudLogin');
+      btn.disabled = true; btn.textContent = 'Signing in...';
+      try {
+        const email = document.getElementById('cloudEmail').value.trim();
+        const password = document.getElementById('cloudPassword').value;
+        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        const { data: prof } = await sbClient.from('profiles').select('role').eq('id', data.user.id).maybeSingle();
+        if (prof && prof.role !== 'admin') {
+          await sbClient.auth.signOut();
+          throw new Error('Only VidyaKalvi admin accounts can sync Tutor & Lead Hub.');
+        }
+        cloudUser = data.user;
+        updateCloudModalView();
+        await pullCloudState(false);
+      } catch (err) {
+        cloudAuthError.textContent = err.message || 'Sign-in failed.';
+        cloudAuthError.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Sign In & Sync';
+      }
+    });
+
+    document.getElementById('btnCloudSyncNow')?.addEventListener('click', async () => {
+      await pullCloudState(false);
+    });
+    document.getElementById('btnCloudPushNow')?.addEventListener('click', async () => {
+      await pushCloudState(false);
+    });
+    document.getElementById('btnCloudPullVk')?.addEventListener('click', async () => {
+      await pullLiveVidyaKalviClassesAndTutors();
+    });
+    document.getElementById('btnCloudLogout')?.addEventListener('click', async () => {
+      if (sbClient) await sbClient.auth.signOut();
+      cloudUser = null;
+      updateCloudModalView();
+      showToast('Signed out of Cloud Sync');
+    });
+
+    (async function initCloudSync() {
+      if (!sbClient) return;
+      try {
+        const { data } = await sbClient.auth.getSession();
+        if (data && data.session && data.session.user) {
+          cloudUser = data.session.user;
+          updateCloudModalView();
+          await pullCloudState(true);
+        }
+      } catch (_) {}
+    })();
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && cloudUser) {
+        pullCloudState(true);
+      }
+    });
+
+  </script>
+</body>
+</html>
