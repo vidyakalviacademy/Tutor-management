@@ -3002,6 +3002,38 @@
     });
 
 
+
+    // Android-safe image loader for Tesseract.js (avoids WebWorker File could not be read Code=0)
+    function fileToOcrDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const objUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxW = 1800;
+            const scale = img.width > maxW ? (maxW / img.width) : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(objUrl);
+            resolve(canvas.toDataURL('image/png'));
+          } catch (err) {
+            URL.revokeObjectURL(objUrl);
+            reject(err);
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objUrl);
+          reject(new Error('Unsupported or unreadable image format'));
+        };
+        img.src = objUrl;
+      });
+    }
+
     // === ON-DEVICE / OFFLINE PHOTO & SCREENSHOT OCR (Tesseract.js) ===
     const inputOcrImage = document.getElementById('inputOcrImage');
     const ocrPreviewRow = document.getElementById('ocrPreviewRow');
@@ -3031,7 +3063,8 @@
             const file = files[i];
             ocrThumb.src = URL.createObjectURL(file);
             const prefix = files.length > 1 ? `Photo ${i + 1}/${files.length}: ` : '';
-            const res = await Tesseract.recognize(file, 'eng', {
+            const imgDataUrl = await fileToOcrDataUrl(file);
+            const res = await Tesseract.recognize(imgDataUrl, 'eng', {
               logger: m => {
                 if (m && typeof m.progress === 'number') {
                   const pct = Math.round(m.progress * 100);
@@ -3244,7 +3277,8 @@
       let allPhones = [];
       try {
         for (let i = 0; i < files.length; i++) {
-          const res = await Tesseract.recognize(files[i], 'eng', {
+          const imgDataUrl = await fileToOcrDataUrl(files[i]);
+          const res = await Tesseract.recognize(imgDataUrl, 'eng', {
             logger: m => {
               if (m && typeof m.progress === 'number') {
                 const p = Math.round(m.progress * 100);
