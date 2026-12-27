@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vk-tutor-lead-hub-v3';
+const CACHE_NAME = 'vk-tutor-lead-hub-v6';
 const APP_SHELL = [
   './',
   './index.html',
