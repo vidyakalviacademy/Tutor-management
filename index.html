@@ -2602,8 +2602,7 @@
       saveState(); renderAll(); showToast('Loaded sample data');
     });
 
-    loadState();
-    renderAll();
+    // Initial render deferred to end of script after all modules initialize
 
     // === PWA INSTALL & SERVICE WORKER ===
     let deferredInstallPrompt = null;
@@ -3192,6 +3191,7 @@
     }
 
     function renderInviteQueue() {
+      if (typeof inviteState === 'undefined' || !inviteState) return;
       const pendingCount = inviteState.items.filter(i => i.status === 'pending').length;
       const sentCount = inviteState.items.filter(i => i.status === 'sent').length;
       const badge = document.getElementById('tabInviteCount');
@@ -3334,8 +3334,10 @@
       }
     });
 
+    loadState();
     loadInviteState();
-    renderInviteQueue();
+    renderAll();
+    if (window.lucide) lucide.createIcons();
     setTimeout(() => { if (cloudUser) pullInviteCloud(); }, 2000);
 
   </script>
